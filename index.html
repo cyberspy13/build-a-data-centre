@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Build a data centre</title>
+<meta name="claude:search" content="A building and strategy game in black, white and yellow ink. You take a client and about 150 million dollars, choose one of 16 countries on a map, buy land, bring in the road, power, water and fibre, design a data centre, watch the cranes build it in an isometric view, then pull the plug to see if it survives a blackout. Like a city builder about real data centre engineering, with quiz questions.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A construction game about real data centres: choose a country, buy land, build the road and the power line, and survive the blackout test.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 22a12 12 0 0 1 24 0z' fill='%23ffd23b' stroke='%2317191b' stroke-width='2.500'/%3E%3Cpath d='M2 22h28M13 10v7M19 10v7' stroke='%2317191b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="bar" hidden></header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">This game needs JavaScript. Please switch it on and reload the page.</p></noscript>
+
+<script src="js/data/maps.js"></script>
+<script src="js/data/countries.js"></script>
+<script src="js/data/clients.js"></script>
+<script src="js/data/options.js"></script>
+<script src="js/engine/rng.js"></script>
+<script src="js/engine/geo.js"></script>
+<script src="js/engine/climate.js"></script>
+<script src="js/engine/design.js"></script>
+<script src="js/engine/plots.js"></script>
+<script src="js/engine/terrain.js"></script>
+<script src="js/data/events.js"></script>
+<script src="js/data/quiz.js"></script>
+<script src="js/engine/layout.js"></script>
+<script src="js/engine/game.js"></script>
+<script src="js/engine/test.js"></script>
+<script src="js/engine/score.js"></script>
+<script src="js/render/iso.js"></script>
+<script src="js/render/sprites.js"></script>
+<script src="js/render/scene.js"></script>
+<script src="js/config.js"></script>
+<script src="js/ui/dom.js"></script>
+<script src="js/render/mapview.js"></script>
+<script src="js/ui/app.js"></script>
+<script src="js/ui/start.js"></script>
+<script src="js/ui/land.js"></script>
+<script src="js/ui/design.js"></script>
+<script src="js/ui/site.js"></script>
+<script src="js/ui/ask.js"></script>
+<script src="js/ui/finish.js"></script>
+<script src="js/data/sources.js"></script>
+<script src="js/ui/sources.js"></script>
+<script src="js/ui/leaders.js"></script>
+<script>
+(function () {
+  const hot = window.claude && window.claude.hot;   // only on claude.ai: keeps the game open when the page is updated
+  if (hot && hot.snapshot) hot.snapshot(() => ({ pack: DC.app.pack() }));
+  if (hot && hot.ready) hot.ready(DC.app.start); else DC.app.start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Cloudflare publishes only the game itself: index.html and the folders css, fonts and js.
+# Everything else in this folder stays private: notes, pictures, tests, tools and the server code.
+/*
+!/index.html
+!/css/
+!/fonts/
+!/js/
