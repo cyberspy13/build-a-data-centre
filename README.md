@@ -23,7 +23,7 @@ The rules are in `js/engine`, the drawings in `js/render`, the screens in `js/ui
 
 ## Leaderboard
 
-At the end of a project, the report has the button "Add to the leaderboard". Every player appears once, with the best score. The list is also on the start screen and in the menu.
+At the end of a project, the report has the button "Add to the leaderboard". Every name appears once, with its best score. One browser can play under several names (up to 10), for example one for each person at home, and nobody else can use them. The list is also on the start screen and in the menu.
 
 - On the website (Cloudflare, see below), all players share one list.
 - Opened as a file, or on a website without the server (for example GitHub Pages alone), the list stays on that device. The game says so.
@@ -36,7 +36,9 @@ At the end of a project, the report has the button "Add to the leaderboard". Eve
 | Cloudflare settings | `wrangler.jsonc` |
 | The only files that Cloudflare publishes | `.assetsignore` |
 
-The server keeps the name, the best score (with the client, the region, the kind of land and the week), the number of games and the times. It keeps a fingerprint (SHA-256) of a random code that the player's browser makes. No e-mail, no IP address.
+The server keeps the name, the best score (with the client, the region, the kind of land and the week), the number of games and the times. It keeps a fingerprint (SHA-256) of a random code that the player's browser makes, so that a name stays with the browser that used it first. No e-mail, no IP address.
+
+Until 21 December 2026 the server kept one row per browser, in the table `players`, so a new name replaced the old one. The new server keeps one row per name, in the table `names`. On its first visit it copies the old rows into `names` by itself; the table `players` stays as it was and is not used any more.
 
 ## Put it on the internet
 
@@ -57,17 +59,17 @@ If a deploy says that the database is missing, create it once with `npx wrangler
 
 ## Look after the leaderboard
 
-The best 20 players:
+The best 20 names:
 
-    npx wrangler d1 execute dc-leaderboard --remote --command "SELECT name, best, games FROM players ORDER BY best DESC LIMIT 20"
+    npx wrangler d1 execute dc-leaderboard --remote --command "SELECT name, best, games FROM names ORDER BY best DESC LIMIT 20"
 
-Remove a player (write the name in small letters):
+Remove a name (write it in small letters):
 
-    npx wrangler d1 execute dc-leaderboard --remote --command "DELETE FROM players WHERE name_key = 'bad name'; UPDATE stats SET players = (SELECT COUNT(*) FROM players)"
+    npx wrangler d1 execute dc-leaderboard --remote --command "DELETE FROM names WHERE name_key = 'bad name'; UPDATE stats SET players = (SELECT COUNT(*) FROM names)"
 
 Try the server on your computer: `npx wrangler dev`, then open http://localhost:8787.
 
-The score is counted in the player's browser, so a person who knows how can send a false score. The server checks everything else: a name of 2 to 20 characters that nobody else uses, a grade that matches the points, each game only once, 15 seconds between two games of one player, and at most 5,000 games a day in total, so that a flood cannot use up the free plan.
+The score is counted in the player's browser, so a person who knows how can send a false score. The server checks everything else: a name of 2 to 20 characters that nobody else uses, a grade that matches the points, each game only once (also under another name), 15 seconds between two games of one browser, at most 10 names for one browser, and at most 5,000 games a day in total, so that a flood cannot use up the free plan.
 
 ## Tests
 

@@ -9,7 +9,7 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { 
 let saves = true;                       // false when the browser does not let us save: then the list lasts until the page closes
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { saves = false; } };
 
-// Who plays here: a random secret code and the last name used. The code goes only to the leaderboard server,
+// Who plays here: a random secret code and the last name used. One browser can play under several names. The code goes only to the leaderboard server,
 // which keeps a fingerprint of it, so that nobody else can add scores under this name.
 let mine = null;
 const me = () => {
@@ -55,7 +55,7 @@ const here = {
   list: () => here.view(here.all(), me().name.toLowerCase()),
   add(e) {
     const list = here.all(), key = e.name.toLowerCase(); let p = list.find(x => x.name.toLowerCase() === key), better = false;
-    if (p && (p.ids || []).includes(e.game)) return { counted: false, better, ...here.view(list, key) };
+    if (list.some(x => (x.ids || []).includes(e.game))) return { counted: false, better, ...here.view(list, key) };     // each game counts once, under whatever name
     if (!p) { p = { name: e.name, best: -1, games: 0, ids: [] }; list.push(p); }
     better = e.total > p.best; p.name = e.name; p.games++; p.ids = [...(p.ids || []), e.game].slice(-50);
     if (better) Object.assign(p, { best: e.total, grade: e.grade, client: e.client, region: e.region, kind: e.kind, week: e.week, at: Date.now() });
@@ -101,7 +101,7 @@ function send(S, after) {
   },
   h('p', h('b', `${r.total} points, grade ${r.grade}. `), `${DC.clientById[S.client].name}, ${S.plot.name}.`),
   h('div.field', h('label', { for: 'lb-name' }, 'Your name on the list'), input, err),
-  h('p.small.soft', { id: 'lb-note' }, 'Everybody can see this name. Please do not use your full real name. The list shows your best score, the client and the place.', DC.board.local ? ' This copy of the game has no leaderboard server, so the list stays on this device.' : ''),
+  h('p.small.soft', { id: 'lb-note' }, 'Everybody can see this name. Please do not use your full real name. Each name gets its own line on the list, with its best score, the client and the place.', DC.board.local ? ' This copy of the game has no leaderboard server, so the list stays on this device.' : ''),
   h('div.row', { style: { 'margin-top': '18px' } }, go, h('button.btn', { type: 'button', onclick: () => d.close() }, 'Not now')));
   const done = x => {
     const m = x.me, title = !x.counted ? 'This game is already on the list' : !x.better ? 'Your game is counted' : m && m.games > 1 ? 'A new best score' : 'You are on the leaderboard';
@@ -121,7 +121,7 @@ screens.leaders = function (main, from) {
   const game = from !== 'start' && app.S, body = h('div', { 'aria-live': 'polite' });
   main.append(h('div.page.board',
     h('button.back', { onclick: () => (game ? app.resume() : app.go('start')) }, DC.icon('back'), game ? 'Back to the game' : 'Start screen'),
-    h('header', h('h1', 'Leaderboard'), h('p', 'Every player once, with the best score. Finish a project, then add your score from the report.')), body));
+    h('header', h('h1', 'Leaderboard'), h('p', 'Every name once, with its best score. Finish a project, then add your score from the report.')), body));
   let alive = true;
   const row = p => h('tr' + (p.you ? '.you' : ''),
     h('td.n.rank', p.rank),
@@ -136,7 +136,7 @@ screens.leaders = function (main, from) {
         h('div.scrolls', h('table.lb', h('thead', h('tr', h('th.n', 'Place'), h('th', 'Player'), h('th.n', 'Points'))),
           h('tbody', x.top.map(row), x.me && !inside && [h('tr.gap', h('td', { colspan: '3' }, '…')), row(x.me)]))),
       ] : h('div.empty', h('p', 'Nobody is on the list yet.'), h('p.soft', 'Finish a project, and your score can be the first one.')),
-      h('p.small.soft', { style: { 'margin-top': '26px', 'max-width': '46em' } }, 'The points are counted in the browser of each player, the same way as on your report. Each browser keeps a secret code, so nobody else can add scores under your name. On another computer, please use another name.'));
+      h('p.small.soft', { style: { 'margin-top': '26px', 'max-width': '46em' } }, 'The points are counted in the browser of each player, the same way as on your report. One browser can play under several names, for example one for each person at home. Each browser keeps a secret code, so nobody else can add scores under its names. On another computer, please use another name.'));
   };
   const load = async () => {
     DC.fill(body, h('p.soft', { style: { 'margin-top': '20px' } }, 'Loading the leaderboard…'));

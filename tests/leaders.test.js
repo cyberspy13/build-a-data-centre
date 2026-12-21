@@ -34,7 +34,7 @@ test('a player gets on the list, and the secret code stays secret', async () => 
   const other = await s.look(2); assert.equal(other.data.top[0].you, undefined); assert.equal(other.data.me, null);
   const hash = crypto.createHash('sha256').update(code(1)).digest('hex');
   for (const t of [r.text, other.text]) { assert.ok(!t.includes(code(1)), 'no code'); assert.ok(!t.includes(hash), 'no hash'); assert.ok(!t.includes('"id"')); }
-  assert.equal(s.env.DB.sqlite.prepare('SELECT id FROM players').get().id, hash, 'the database keeps only the SHA-256 of the code');
+  assert.equal(s.env.DB.sqlite.prepare('SELECT owner FROM names').get().owner, hash, 'the database keeps only the SHA-256 of the code');
 });
 
 test('each game counts once, even when the button is pressed twice', async () => {
@@ -58,12 +58,11 @@ test('one player cannot send games very fast', async () => {
   s.later(); assert.equal((await s.send({ game: 'g2' })).status, 200);
 });
 
-test('a name belongs to one player, in big or small letters', async () => {
+test('a name belongs to one browser, in big or small letters', async () => {
   const s = await server(); await s.send();
   let r = await s.send({ player: code(2), name: ' ANA ', game: 'h1' }); assert.equal(r.status, 409); assert.match(r.data.error, /another one/);
   r = await s.send({ player: code(2), name: 'Ana  Maria', game: 'h1' }); assert.equal(r.status, 200, 'the refused game can be sent again'); assert.equal(r.data.me.name, 'Ana Maria');
-  s.later(); r = await s.send({ name: 'Anna', game: 'g2', total: 10, grade: 'F' }); assert.equal(r.data.me.name, 'Anna', 'a player can change the name'); assert.equal(r.data.me.best, 84);
-  r = await s.send({ player: code(3), name: 'ana', game: 'k1' }); assert.equal(r.status, 200, 'the old name is free again');
+  r = await s.send({ player: code(3), name: 'ana', game: 'k1' }); assert.equal(r.status, 409, 'a name stays with the browser that used it first');
   r = await s.send({ player: code(4), name: 'Zoë O\'Neil-Brâncuși', game: 'k1' }); assert.equal(r.status, 200, 'names from many languages');
 });
 
@@ -106,7 +105,7 @@ test('a limit for each day keeps the leaderboard inside the free plan', async ()
 test('if two players take the same new name at the same moment, the second is refused and can try again', async () => {
   const s = await server(); await s.send();
   const real = s.env.DB.prepare;            // pretend that the other player took the name after our check
-  s.env.DB.prepare = sql => (/^SELECT id FROM players WHERE name_key/.test(sql) ? { bind: () => ({ first: async () => null }) } : real(sql));
+  s.env.DB.prepare = sql => (/^SELECT owner, best FROM names WHERE name_key/.test(sql) ? { bind: () => ({ first: async () => null }) } : real(sql));
   let r = await s.send({ player: code(2), name: 'ana', game: 'h1' }); assert.equal(r.status, 409);
   s.env.DB.prepare = real;
   assert.equal(s.env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM games WHERE game = 'h1'").get().n, 0, 'the game was not counted');
@@ -123,7 +122,7 @@ test('other websites need permission, and every other address is a file of the g
 
 test('a new, empty database gets its tables on the first visit, and making them again does no harm', async () => {
   const w = await worker, d = fakeD1(); await w.setup(d); await w.setup(d);
-  assert.deepEqual(d.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(r => r.name), ['games', 'players', 'stats']);
+  assert.deepEqual(d.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(r => r.name), ['games', 'names', 'stats']);
   assert.equal(d.sqlite.prepare('SELECT COUNT(*) AS n FROM stats').get().n, 1);
   const s = await server(); assert.equal((await s.send()).status, 200, 'the very first visit can be a new score');
 });
@@ -139,4 +138,42 @@ test('the server takes the score of a finished game, also right on a grade line'
     assert.equal(x.status, 200, `${client} ${region}, ${r.total} points: ${x.text}`);
   }
   assert.ok([30, 45, 57, 69, 80, 90].some(t => seen.includes(t)), 'no game ends on a grade line any more, find new ones: ' + seen.join(', '));
+});
+
+test('one browser can play under several names, each on its own line', async () => {
+  const s = await server(); await s.send({ name: 'owner', game: 'g1', total: 57, grade: 'C' });
+  s.later(); let r = await s.send({ name: 'owner2', game: 'g2', total: 64, grade: 'C' });
+  assert.equal(r.status, 200); assert.equal(r.data.me.name, 'owner2'); assert.equal(r.data.me.games, 1); assert.equal(r.data.players, 2); assert.equal(r.data.games, 2);
+  r = await s.look(1); assert.deepEqual(r.data.top.map(x => [x.name, x.best, x.games, x.you]), [['owner2', 64, 1, true], ['owner', 57, 1, true]]);
+  assert.equal(r.data.me.name, 'owner2', 'the place shown is the one of the name used last');
+  assert.ok(!(await s.look(2)).data.top.some(x => x.you), 'another browser sees no "you"');
+  s.later(); r = await s.send({ name: 'Owner', game: 'g3', total: 70, grade: 'B' }); assert.equal(r.data.me.name, 'Owner', 'big or small letters: the same line'); assert.equal(r.data.me.best, 70); assert.equal(r.data.players, 2);
+  s.later(); r = await s.send({ name: 'owner3', game: 'g3', total: 70, grade: 'B' }); assert.equal(r.data.counted, false, 'a game counts once, also under another name'); assert.equal(r.data.me, null); assert.equal(r.data.games, 3);
+  r = await s.send({ player: code(2), name: 'OWNER2', game: 'x1' }); assert.equal(r.status, 409, 'nobody else can use these names');
+});
+
+test('one browser can use at most 10 names', async () => {
+  const s = await server();
+  for (let i = 1; i <= 10; i++) { assert.equal((await s.send({ name: 'Name ' + i, game: 'g' + i })).status, 200); s.later(); }
+  let r = await s.send({ name: 'Name 11', game: 'g11' }); assert.equal(r.status, 409); assert.match(r.data.error, /10 names/);
+  r = await s.send({ name: 'name 3', game: 'g11' }); assert.equal(r.status, 200, 'its own names still work, and the refused game was not counted');
+});
+
+test('an old list with one line per browser moves to one line per name by itself', async () => {
+  const s = await server(), db = s.env.DB.sqlite, hash = crypto.createHash('sha256').update(code(1)).digest('hex');
+  // the tables of the old server, with one player who renamed themselves from owner to owner2
+  db.exec(`CREATE TABLE players (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, best INTEGER NOT NULL, grade TEXT NOT NULL, client TEXT NOT NULL, region TEXT NOT NULL, kind TEXT NOT NULL, week INTEGER NOT NULL, best_at INTEGER NOT NULL, games INTEGER NOT NULL DEFAULT 0, last_at INTEGER NOT NULL);
+    CREATE TABLE games (player TEXT NOT NULL, game TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, game));
+    CREATE TABLE stats (id INTEGER PRIMARY KEY CHECK (id = 1), players INTEGER NOT NULL, games INTEGER NOT NULL, day TEXT NOT NULL DEFAULT '', today INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO stats (id, players, games) VALUES (1, 1, 2);`);
+  db.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(hash, 'owner2', 'owner2', 64, 'C', 'stream', regions[10], 'sea', 189, 1, 2, 1);
+  db.prepare("INSERT INTO games VALUES (?, 'g1', 57, 1), (?, 'g2', 64, 1)").run(hash, hash);
+  let r = await s.look(1); assert.equal(r.status, 200);
+  assert.deepEqual(r.data.top.map(x => [x.name, x.best, x.games, x.you]), [['owner2', 64, 2, true]]); assert.equal(r.data.players, 1); assert.equal(r.data.games, 2);
+  r = await s.send({ name: 'owner', game: 'g1', total: 57, grade: 'C' }); assert.equal(r.data.counted, false, 'old games still count once');
+  r = await s.send({ name: 'owner', game: 'g3', total: 57, grade: 'C' }); assert.equal(r.status, 200); assert.equal(r.data.players, 2, 'a new name is a new line'); assert.equal(r.data.games, 3);
+  r = await s.send({ player: code(2), name: 'owner2', game: 'x1' }); assert.equal(r.status, 409, 'the moved name still belongs to its browser');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM players').get().n, 1, 'the old table stays as it was');
+  db.exec("DELETE FROM names WHERE name_key = 'owner2'"); await (await worker).setup(s.env.DB);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM names WHERE name_key = 'owner2'").get().n, 0, 'the copy happens once: a removed name does not come back');
 });

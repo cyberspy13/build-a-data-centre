@@ -1,9 +1,10 @@
 // Leaderboard server of "Build a data centre", for Cloudflare Workers.
 // Cloudflare serves the game files as static assets. This script only answers /api/scores and keeps
-// one row per player, with the best score, in a D1 database. It creates its tables itself (see SCHEMA).
+// one row per name, with its best score, in a D1 database. It creates its tables itself (see SCHEMA).
+// One browser can play under several names (a family on one computer); a name belongs to the browser that used it first.
 //
-//   GET  /api/scores   the best 100 players, and how many players and games there are.
-//                      With the header  X-Player: <code>  also the place of that player.
+//   GET  /api/scores   the best 100 names, and how many names and games there are.
+//                      With the header  X-Player: <code>  the names of that browser are marked, with the place of the last one used.
 //   POST /api/scores   { player, name, game, total, grade, broke, client, region, kind, week }
 //
 // The score is calculated in the player's browser, so somebody who really wants to cheat can send a
@@ -15,16 +16,16 @@ export const CLIENTS = ['stream', 'cloud', 'green', 'bank', 'ai'];
 export const COUNTRIES = ['us', 'ca', 'br', 'ie', 'gb', 'de', 'no', 'is', 'ro', 'ae', 'in', 'sg', 'jp', 'au', 'za', 'ke', 'ua'];
 export const KINDS = ['park', 'ready', 'farm', 'brown', 'mine', 'sea'];
 export const NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]*$/u;
-const TOP = 100, PAUSE = 15000, MAX_BODY = 2000, CODE = /^[0-9a-f]{32}$/, DAILY = 5000;
+const TOP = 100, PAUSE = 15000, MAX_BODY = 2000, CODE = /^[0-9a-f]{32}$/, DAILY = 5000, MAX_NAMES = 10;
 const FIELDS = 'name, best, grade, client, region, kind, week, best_at, games';
 
 // The tables. The server creates them the first time it finds them missing, so a new database needs no setup.
 export const SCHEMA = [
-  // one row per player, with the best score
-  `CREATE TABLE IF NOT EXISTS players (
-    id       TEXT PRIMARY KEY,        -- SHA-256 of the secret code that the player's browser keeps
+  // one row per name, with its best score
+  `CREATE TABLE IF NOT EXISTS names (
+    name_key TEXT PRIMARY KEY,        -- the name in small letters: two browsers cannot share a name
+    owner    TEXT NOT NULL,           -- SHA-256 of the secret code that the browser keeps
     name     TEXT NOT NULL,
-    name_key TEXT NOT NULL UNIQUE,    -- the name in small letters: two players cannot share a name
     best     INTEGER NOT NULL,        -- the best score, 0 to 100, and where and for whom it was reached
     grade    TEXT NOT NULL,
     client   TEXT NOT NULL,
@@ -35,14 +36,22 @@ export const SCHEMA = [
     games    INTEGER NOT NULL DEFAULT 0,
     last_at  INTEGER NOT NULL
   )`,
-  'CREATE INDEX IF NOT EXISTS players_rank ON players (best DESC, best_at)',
-  // one row per game, so that each game counts only once
+  'CREATE INDEX IF NOT EXISTS names_rank ON names (best DESC, best_at)',
+  'CREATE INDEX IF NOT EXISTS names_owner ON names (owner, last_at)',
+  // one row per game of each browser, so that each game counts only once, under whatever name
   'CREATE TABLE IF NOT EXISTS games (player TEXT NOT NULL, game TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player, game))',
   // counters, so that the list does not need to count every row; and today's games, for the limit of each day
   "CREATE TABLE IF NOT EXISTS stats (id INTEGER PRIMARY KEY CHECK (id = 1), players INTEGER NOT NULL, games INTEGER NOT NULL, day TEXT NOT NULL DEFAULT '', today INTEGER NOT NULL DEFAULT 0)",
   'INSERT OR IGNORE INTO stats (id, players, games) VALUES (1, 0, 0)',
 ];
-export const setup = db => db.batch(SCHEMA.map(sql => db.prepare(sql)));
+// Until 21 December 2026 the list kept one row per browser, in the table players. Its rows are copied into names once, while names is still empty;
+// players stays as it was.
+const MOVE = 'INSERT OR IGNORE INTO names (name_key, owner, name, best, grade, client, region, kind, week, best_at, games, last_at) SELECT name_key, id, name, best, grade, client, region, kind, week, best_at, games, last_at FROM players WHERE NOT EXISTS (SELECT 1 FROM names)';
+export async function setup(db) {
+  const old = await db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'players'").first();
+  // one batch is one transaction: nobody can add a name between making the table and filling it
+  await db.batch([...SCHEMA, ...(old ? [MOVE] : [])].map(sql => db.prepare(sql)));
+}
 const TAKEN = 'Somebody already plays with this name. Please choose another one.';
 
 class Refusal extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -119,50 +128,54 @@ const row = r => ({ name: r.name, best: r.best, grade: r.grade, client: r.client
 
 async function totals(db) { const s = await db.prepare('SELECT players, games FROM stats WHERE id = 1').first(); return { players: s ? s.players : 0, games: s ? s.games : 0 }; }
 
-// the place of one player: everybody with more points is above, and with the same points whoever reached them first
-async function standing(db, id) {
-  const me = await db.prepare(`SELECT ${FIELDS} FROM players WHERE id = ?`).bind(id).first();
+// the place of one name of this browser: everybody with more points is above, and with the same points whoever reached them first
+async function standing(db, key, id) {
+  const me = await db.prepare(`SELECT ${FIELDS} FROM names WHERE name_key = ? AND owner = ?`).bind(key, id).first();
   if (!me) return null;
-  const above = await db.prepare('SELECT COUNT(*) AS n FROM players WHERE best > ? OR (best = ? AND best_at < ?)').bind(me.best, me.best, me.best_at).first();
+  const above = await db.prepare('SELECT COUNT(*) AS n FROM names WHERE best > ? OR (best = ? AND best_at < ?)').bind(me.best, me.best, me.best_at).first();
   return { rank: above.n + 1, ...row(me), you: true };
 }
 
 async function board(env, code) {
   const db = env.DB, id = code && CODE.test(code) ? await idOf(code) : null;
-  const top = await db.prepare(`SELECT id, ${FIELDS} FROM players ORDER BY best DESC, best_at ASC LIMIT ${TOP}`).all();
-  let me = null;
-  const list = top.results.map((r, i) => { const x = { rank: i + 1, ...row(r) }; if (id && r.id === id) { x.you = true; me = x; } return x; });
-  if (id && !me) me = await standing(db, id);
+  const top = await db.prepare(`SELECT owner, name_key, ${FIELDS} FROM names ORDER BY best DESC, best_at ASC LIMIT ${TOP}`).all();
+  const list = top.results.map((r, i) => ({ rank: i + 1, ...row(r), ...(id && r.owner === id ? { you: true } : {}) }));
+  // me: the name that this browser used last
+  const last = id && await db.prepare('SELECT name_key FROM names WHERE owner = ? ORDER BY last_at DESC LIMIT 1').bind(id).first();
+  const me = last ? list.find((x, i) => top.results[i].name_key === last.name_key) || await standing(db, last.name_key, id) : null;
   return { top: list, ...(await totals(db)), me };
 }
 
 async function add(env, body) {
   const e = check(body), db = env.DB, id = await idOf(body.player), now = clock(env), day = new Date(now).toISOString().slice(0, 10);
-  const answer = async (counted, better) => ({ counted, better, me: await standing(db, id), ...(await totals(db)) });
-  // every game counts once, even if the button is pressed twice
+  const answer = async (counted, better) => ({ counted, better, me: await standing(db, e.key, id), ...(await totals(db)) });
+  const forget = () => db.prepare('DELETE FROM games WHERE player = ? AND game = ?').bind(id, e.game).run();
+  // every game counts once, even if the button is pressed twice, and also under another name
   if (await db.prepare('SELECT 1 AS x FROM games WHERE player = ? AND game = ?').bind(id, e.game).first()) return answer(false, false);
-  const old = await db.prepare('SELECT best, last_at FROM players WHERE id = ?').bind(id).first();
-  if (old && now - old.last_at < PAUSE) no(429, 'One moment, please. Try again in a few seconds.');
-  const other = await db.prepare('SELECT id FROM players WHERE name_key = ?').bind(e.key).first();
-  if (other && other.id !== id) no(409, TAKEN);
+  const mine = await db.prepare('SELECT COUNT(*) AS n, MAX(last_at) AS last FROM names WHERE owner = ?').bind(id).first();
+  if (mine.last != null && now - mine.last < PAUSE) no(429, 'One moment, please. Try again in a few seconds.');
+  const old = await db.prepare('SELECT owner, best FROM names WHERE name_key = ?').bind(e.key).first();
+  if (old && old.owner !== id) no(409, TAKEN);
+  if (!old && mine.n >= MAX_NAMES) no(409, `This browser already plays under ${MAX_NAMES} names. Please use one of them.`);
   // a limit for each day keeps a flood of false scores inside the free plan of Cloudflare
   const stats = await db.prepare('SELECT day, today FROM stats WHERE id = 1').first();
   if (stats && stats.day === day && stats.today >= (Number(env.DAILY_LIMIT) || DAILY)) no(429, 'The leaderboard takes no more scores today. Please try again tomorrow.');
   const game = await db.prepare('INSERT OR IGNORE INTO games (player, game, score, at) VALUES (?, ?, ?, ?)').bind(id, e.game, e.total, now).run();
   if (!game.meta.changes) return answer(false, false);
   const better = !old || e.total > old.best;
+  let done;
   try {
-    await db.batch([
-      db.prepare(`INSERT INTO players (id, name, name_key, best, grade, client, region, kind, week, best_at, games, last_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
-        ON CONFLICT (id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key, games = games + 1, last_at = excluded.last_at`
-        + (better ? ', best = excluded.best, grade = excluded.grade, client = excluded.client, region = excluded.region, kind = excluded.kind, week = excluded.week, best_at = excluded.best_at' : ''))
-        .bind(id, e.name, e.key, e.total, e.grade, e.client, e.region, e.kind, e.week, now, now),
-      db.prepare('UPDATE stats SET players = players + ?, games = games + 1, today = CASE WHEN day = ? THEN today + 1 ELSE 1 END, day = ? WHERE id = 1').bind(old ? 0 : 1, day, day),
+    done = await db.batch([
+      // if another browser took this name a moment ago, nothing changes (the WHERE), and the game is refused below
+      db.prepare(`INSERT INTO names (name_key, owner, name, best, grade, client, region, kind, week, best_at, games, last_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+        ON CONFLICT (name_key) DO UPDATE SET name = excluded.name, games = games + 1, last_at = excluded.last_at`
+        + (better ? ', best = excluded.best, grade = excluded.grade, client = excluded.client, region = excluded.region, kind = excluded.kind, week = excluded.week, best_at = excluded.best_at' : '')
+        + ' WHERE names.owner = excluded.owner')
+        .bind(e.key, id, e.name, e.total, e.grade, e.client, e.region, e.kind, e.week, now, now),
+      db.prepare('UPDATE stats SET players = players + ?, games = games + 1, today = CASE WHEN day = ? THEN today + 1 ELSE 1 END, day = ? WHERE id = 1 AND EXISTS (SELECT 1 FROM names WHERE name_key = ? AND owner = ?)')
+        .bind(old ? 0 : 1, day, day, e.key, id),
     ]);
-  } catch (err) {
-    await db.prepare('DELETE FROM games WHERE player = ? AND game = ?').bind(id, e.game).run();
-    if (/UNIQUE/i.test(String(err && err.message))) no(409, TAKEN);
-    throw err;
-  }
+  } catch (err) { await forget(); throw err; }
+  if (!done[0].meta.changes) { await forget(); no(409, TAKEN); }
   return answer(true, better);
 }
