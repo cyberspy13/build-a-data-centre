@@ -13,7 +13,7 @@
 //   water  1 plenty ... 5 scarce        fibre 1 poor ... 5 excellent
 //   ms     delay to a large group of internet users, milliseconds
 //   t      [yearly mean temperature, summer-winter swing to each side, day-night swing to each side], rh = humidity %
-//   haz    [earthquake, flood, storm] 0 none ... 3 severe, optional 4th = volcano
+//   haz    [earthquake, flood, storm] 0 none ... 3 severe, optional 4th = volcano, 5th = air attacks
 //   b      build cost compared with the country figure
 //   sea / mine / plant   special locations: [lon, lat, name, ...]
 (function (DC) {
@@ -304,6 +304,26 @@ DC.countries = [
     note: 'Lake Victoria is one of the places with the most lightning on the planet. The company behind the Rosterman gold mine near Kakamega left in the 1950s. Small teams still dig around it.' }),
   R('ke-ea', 'North and East', 'Marsabit', [38.0, 2.2], { land: 8, kwh: .16, out: 14, wait: 40, water: 5, fibre: 1, ms: 25, t: [25, 1.5, 7], rh: 50, b: 1.15, biome: 'desert',
     note: 'A 310 MW wind farm stands near Lake Turkana, in this dry and almost empty land.' }) ] },
+
+// A country at war. The 5th danger is air attacks. Occupied land, the front line and the border zone are drawn, but nothing there is for sale.
+{ id: 'ua', name: 'Ukraine', pin: [31.2, 49], wpw: 10.6, src: 'estimate', co2: 250, permit: 24, shut: { at: [36.9, 48.75], why: 'Occupied, front line or border zone' },
+  blurb: 'Cheap land, good engineers and mostly nuclear and hydro power. But the country is at war: air attacks hit the grid, and even data centres.',
+  cities: [['Kyiv', 30.52, 50.45], ['Lviv', 24.03, 49.84], ['Odesa', 30.73, 46.48], ['Kharkiv', 36.25, 50.0], ['Dnipro', 35.0, 48.47], ['Vinnytsia', 28.47, 49.23], ['Uzhhorod', 22.29, 48.62], ['Chernivtsi', 25.94, 48.29], ['Novodnistrovsk', 27.44, 48.58], ['Lutsk', 25.33, 50.75], ['Cherkasy', 32.06, 49.44]],
+  regions: [
+  R('ua-ky', 'Kyiv', 'Kyiv', [30.62, 50.3], { land: 45, kwh: .18, out: 14, wait: 75, water: 1, fibre: 5, ms: 3, t: [8.9, 12.2, 4.5], rh: 74, haz: [0, 1, 0, 0, 3], b: 1.05, biome: 'green', plant: [30.735, 50.133, 'Trypilska power plant site'],
+    note: 'Most of Ukraine’s data centres are here, close to the big internet exchanges. In autumn 2026, missiles and drones hit several of them.' }),
+  R('ua-gl', 'Galicia', 'Lviv', [24.03, 49.84], { land: 30, kwh: .175, out: 8, wait: 45, water: 2, fibre: 4, ms: 9, t: [8.2, 11, 4.5], rh: 78, haz: [0, 1, 0, 0, 1], biome: 'green', plant: [24.6665, 49.2104, 'Burshtyn coal plant'],
+    note: 'Many IT companies moved to Lviv in 2022. The Polish border is about 70 km away, so fibre routes and spare parts are close.' }),
+  R('ua-vo', 'Volhynia and Polissia', 'Rivne', [26.25, 50.62], { land: 12, kwh: .17, out: 9, wait: 35, water: 1, fibre: 3, ms: 10, t: [7.8, 11.5, 5], rh: 79, haz: [0, 1, 0, 0, 1], b: .97, biome: 'forest',
+    note: 'Forests, lakes and cheap land. Rivne lies between two nuclear plants, at Varash and Netishyn. Belarus is just to the north.' }),
+  R('ua-zk', 'Zakarpattia', 'Uzhhorod', [22.29, 48.62], { land: 22, kwh: .175, out: 6, wait: 40, water: 1, fibre: 3, ms: 12, t: [10.4, 11.3, 5.5], rh: 74, haz: [1, 2, 0, 0, 1], b: 1.03, biome: 'forest',
+    note: 'Behind the Carpathians and next to the EU, it has the fewest air-raid alerts in Ukraine. Still, missiles hit a US-owned factory in Mukachevo in 2025.' }),
+  R('ua-dn', 'Podillia and Bukovina', 'Novodnistrovsk', [27.4414, 48.5778], { land: 6, kwh: .165, out: 9, wait: 30, water: 1, fibre: 2, ms: 10, t: [9, 11.5, 5], rh: 76, haz: [1, 2, 0, 0, 2], b: .97, biome: 'green', plant: [27.43, 48.583, 'old yard of the dam builders'],
+    note: 'Novodnistrovsk grew up around the Dniester dams. Its 1.3 GW pumped storage plant is one of Europe’s largest. Missiles and drones hit the hydro plant in March 2026.' }),
+  R('ua-ce', 'Central Ukraine', 'Cherkasy', [32.06, 49.44], { land: 10, kwh: .17, out: 12, wait: 35, water: 1, fibre: 3, ms: 6, t: [8.6, 12.3, 4.8], rh: 74, haz: [0, 1, 0, 0, 2], b: .95, biome: 'green',
+    note: 'Farmland along the wide Dnipro reservoirs, with cheap land and plenty of water. The oil refinery at Kremenchuk is a frequent target.' }),
+  R('ua-od', 'Odesa and the coast', 'Odesa', [30.68, 46.47], { land: 25, kwh: .18, out: 15, wait: 55, water: 4, fibre: 3, ms: 9, t: [11.2, 12, 4], rh: 76, haz: [1, 1, 2, 0, 3], b: 1.03, biome: 'savanna', mine: [30.6306, 46.5467, 'Nerubaiske catacombs'], sea: [31.0, 46.3, 'off Odesa', 3, 24],
+    note: 'Under Odesa run up to 2,500 km of old limestone quarries, the catacombs. Drones hit the port and the power grid very often.' }) ] },
 ];
 
 DC.countryById = Object.fromEntries(DC.countries.map(c => [c.id, c]));

@@ -69,7 +69,7 @@ function build(region, seed) {
   const add = (kind, name, o) => {
     const t = CHANCE[kind] && { ...CHANCE[kind] }; let ground = kind;
     if (t) {
-      if (kind === 'farm' && ['de', 'gb', 'jp', 'sg'].includes(country.id)) t.bomb = 2;
+      if (kind === 'farm' && ['de', 'gb', 'jp', 'sg', 'ua'].includes(country.id)) t.bomb = 2;
       if (region.biome === 'lava') { t.hole = 3; t.rock = 3; t.soft = .5; t.old = .4; }
       if (region.biome === 'desert') { t.rock = 3; t.wet = .1; t.soft = .6; }
       if (region.haz[1] >= 2) { t.wet = (t.wet || 0) + 1.5; t.soft = (t.soft || 0) + 1.5; }

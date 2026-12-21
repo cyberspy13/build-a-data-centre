@@ -22,6 +22,9 @@ const PAD = 90;      // empty border around the country
 
 // ---------------------------------------------------------------- region groups
 // region id -> list of first-level units, or {by: value} to match Natural Earth's "region" field
+//   take    units that Natural Earth files under another country, but that belong to this one by the
+//           internationally recognised borders. They move to this country on every map.
+//   closed  units drawn as part of the country, but with no land for sale (occupied, front line or border zone)
 const G = {
   us: { a3: 'USA', regions: {
     'us-va': 'Virginia|Maryland|District of Columbia|Delaware|West Virginia',
@@ -89,12 +92,22 @@ const G = {
     'za-mp': 'Mpumalanga|Limpopo', 'za-fs': 'Free State|North West' } },
   ke: { a3: 'KEN', regions: {
     'ke-na': 'Nairobi|Central', 'ke-rv': 'Rift Valley', 'ke-co': 'Coast', 'ke-ny': 'Nyanza|Western', 'ke-ea': 'Eastern|North-Eastern' } },
+  ua: { a3: 'UKR', take: { RUS: 'Crimea|Sevastopol' },
+    closed: "Crimea|Sevastopol|Luhans'k|Donets'k|Zaporizhzhya|Kherson|Kharkiv|Sumy|Dnipropetrovs'k|Chernihiv", regions: {
+    'ua-ky': 'Kiev City|Kiev', 'ua-gl': "L'viv|Ternopil'|Ivano-Frankivs'k", 'ua-vo': 'Volyn|Rivne|Zhytomyr', 'ua-zk': 'Transcarpathia',
+    'ua-dn': "Chernivtsi|Khmel'nyts'kyy|Vinnytsya", 'ua-ce': 'Cherkasy|Kirovohrad|Poltava', 'ua-od': 'Odessa|Mykolayiv' } },
 };
+const SHUT = '~closed';                                   // working name of the closed area
 
 // ---------------------------------------------------------------- helpers
 const rad = Math.PI / 180;
 const read = f => JSON.parse(fs.readFileSync(path.join(NE, f + '.geojson'), 'utf8')).features;
 const polys = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+const inRing = (r, [x, y]) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const inside = (g, pt) => polys(g).some(p => inRing(p[0], pt) && !p.slice(1).some(h => inRing(h, pt)));
+const middle = r => r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]);
+const takenBy = c => Object.entries(c.take || {}).flatMap(([a3, names]) => names.split('|').map(name => ({ a3, name })));
+const isTaken = (c, f) => takenBy(c).some(t => t.a3 === f.properties.adm0_a3 && t.name === f.properties.name);
 
 // Lambert azimuthal equal-area: looks right for a country of any size
 export function laea(lon0, lat0) {
@@ -151,8 +164,9 @@ const admin1 = read('ne_10m_admin_1_states_provinces_lakes');
 const admin0 = read('ne_50m_admin_0_countries');
 
 async function country(id) {
-  const c = G[id], rows = admin1.filter(f => f.properties.adm0_a3 === c.a3), used = new Set(), tagged = [];
-  for (const [rid, spec] of Object.entries(c.regions)) {
+  const c = G[id], rows = admin1.filter(f => f.properties.adm0_a3 === c.a3 || isTaken(c, f)), used = new Set(), tagged = [];
+  for (const t of takenBy(c)) if (!rows.some(f => f.properties.adm0_a3 === t.a3 && f.properties.name === t.name)) throw new Error(`${id}: no unit called "${t.name}" in ${t.a3}`);
+  for (const [rid, spec] of Object.entries({ ...c.regions, ...(c.closed ? { [SHUT]: c.closed } : {}) })) {
     const names = new Set((typeof spec === 'string' ? spec : spec.also || '').split('|').filter(Boolean));
     const by = new Set((spec.by || '').split('|').filter(Boolean));
     for (const n of names) if (!rows.some(f => f.properties.name === n)) throw new Error(`${id}: no unit called "${n}"`);
@@ -185,14 +199,16 @@ async function country(id) {
   await run(MAPSHAPER, ['-i', src, 'snap', '-dissolve', 'r', '-simplify', `interval=${Math.max(20, kmPerUnit * 1000 * 1.7).toFixed(0)}`, 'keep-shapes', '-clean', '-o', dst, 'format=geojson', 'force']);
 
   const ringsOf = g => polys(g).flatMap(p => p.map(r => { const q = r.map(([x, y]) => proj(x, y)).filter(Boolean); return clipRing(q, W, H); })).filter(r => r.length > 2);
-  const regions = {};
-  for (const f of JSON.parse(fs.readFileSync(dst, 'utf8')).features) regions[f.properties.r] = toPath(ringsOf(f.geometry), 14);
+  const regions = {}; let closed = '';
+  for (const f of JSON.parse(fs.readFileSync(dst, 'utf8')).features) { const d = toPath(ringsOf(f.geometry), 14); if (f.properties.r === SHUT) closed = d; else regions[f.properties.r] = d; }
   for (const rid of Object.keys(c.regions)) if (!regions[rid]) throw new Error(`${id}: region ${rid} came out empty`);
+  if (c.closed && !closed) throw new Error(`${id}: the closed area came out empty`);
 
-  // neighbouring land, drawn faintly
+  // neighbouring land, drawn faintly. Land that belongs to this country is left out of its neighbours
+  const taken = rows.filter(f => isTaken(c, f)), ours = p => taken.some(f => inside(f.geometry, middle(p[0])));
   const ctx = c.context10m ? admin1.filter(f => c.context10m.includes(f.properties.adm0_a3)) : admin0.filter(f => f.properties.ADM0_A3 !== c.a3);
-  const near = ctx.flatMap(f => ringsOf(f.geometry)), context = toPath(near, 30);
-  return [id, { w: W, h: H, p: [lon0, lat0, +k.toFixed(3), +tx.toFixed(2), +ty.toFixed(2)], km: +kmPerUnit.toFixed(3), context, regions }, skipped];
+  const near = ctx.flatMap(f => ringsOf({ type: 'MultiPolygon', coordinates: polys(f.geometry).filter(p => !ours(p)) })), context = toPath(near, 30);
+  return [id, { w: W, h: H, p: [lon0, lat0, +k.toFixed(3), +tx.toFixed(2), +ty.toFixed(2)], km: +kmPerUnit.toFixed(3), context, closed, regions }, skipped];
 }
 
 // run countries side by side, but leave half of the processor free
@@ -202,9 +218,23 @@ results.sort((a, b) => Object.keys(G).indexOf(a[0]) - Object.keys(G).indexOf(b[0
 
 // world map
 const W = 2000, kx = W / (2 * 2.7066), wy = 1.1, H = Math.round((1.3173 + wy) * kx);
-const world = [];
-for (const f of read('ne_110m_admin_0_countries')) {
-  if (f.properties.ADM0_A3 === 'ATA') continue;
+const world = [], feats = read('ne_110m_admin_0_countries').filter(f => f.properties.ADM0_A3 !== 'ATA'), moved = {};
+// land that Natural Earth gives to another country moves to the country it belongs to (Crimea to Ukraine)
+for (const g of Object.keys(G).filter(g => G[g].take)) {
+  const shapes = admin1.filter(f => isTaken(G[g], f));
+  for (const f of feats) {
+    if (f.properties.ADM0_A3 === G[g].a3) continue;
+    const ps = polys(f.geometry), go = ps.filter(p => shapes.some(s => inside(s.geometry, middle(p[0]))));
+    if (go.length) { f.geometry = { type: 'MultiPolygon', coordinates: ps.filter(p => !go.includes(p)) }; (moved[G[g].a3] ||= []).push(...go); }
+  }
+}
+for (const f of feats) if (moved[f.properties.ADM0_A3]) {                // join the pieces, so that no border line is left between them
+  const src = path.join(WORK, 'world-' + f.properties.ADM0_A3 + '.json'), dst = src.replace('.json', '-out.json');
+  fs.writeFileSync(src, JSON.stringify({ type: 'FeatureCollection', features: [f.geometry, { type: 'MultiPolygon', coordinates: moved[f.properties.ADM0_A3] }].map(geometry => ({ type: 'Feature', properties: { k: 1 }, geometry })) }));
+  await run(MAPSHAPER, ['-i', src, 'snap', '-dissolve', 'k', '-o', dst, 'format=geojson', 'force']);
+  f.geometry = JSON.parse(fs.readFileSync(dst, 'utf8')).features[0].geometry;
+}
+for (const f of feats) {
   const d = toPath(polys(f.geometry).flatMap(p => p.map(r => r.map(([x, y]) => { const q = equalEarth(x, y); return [(q[0] + 2.7066) * kx, (q[1] + 1.3173) * kx]; }))), 2);
   const id = Object.keys(G).find(g => G[g].a3 === f.properties.ADM0_A3);
   if (d) world.push(id ? [id, d] : ['', d]);
@@ -214,11 +244,11 @@ const playable = Object.fromEntries(world.filter(w => w[0]));
 
 const body = [
   '// Generated by tools/build-maps.mjs from Natural Earth data (public domain, naturalearthdata.com). Do not edit by hand.',
-  '// Borders are simplified for a game and make no political statement.',
+  '// Borders are simplified for a game. Where Natural Earth draws a line of control, the internationally recognised border is used: Crimea is part of Ukraine.',
   '(function (DC) {', 'DC.maps = {',
   `world: { w: ${W}, h: ${H}, others: ${JSON.stringify(others)}, playable: {`,
   ...Object.entries(playable).map(([id, d]) => `  ${JSON.stringify(id)}: ${JSON.stringify(d)},`), '} },',
-  ...results.map(([id, m]) => [`${JSON.stringify(id)}: { w: ${m.w}, h: ${m.h}, p: ${JSON.stringify(m.p)}, km: ${m.km},`, `  context: ${JSON.stringify(m.context)},`, '  regions: {',
+  ...results.map(([id, m]) => [`${JSON.stringify(id)}: { w: ${m.w}, h: ${m.h}, p: ${JSON.stringify(m.p)}, km: ${m.km},`, `  context: ${JSON.stringify(m.context)},`, ...(m.closed ? [`  closed: ${JSON.stringify(m.closed)},`] : []), '  regions: {',
     ...Object.keys(G[id].regions).map(r => `    ${JSON.stringify(r)}: ${JSON.stringify(m.regions[r])},`), '  } },'].join('\n')),
   '};', '})(globalThis.DC = globalThis.DC || {});', ''].join('\n');
 fs.mkdirSync(path.dirname(OUT), { recursive: true });

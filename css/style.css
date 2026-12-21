@@ -143,6 +143,8 @@ claude-share,claude-comment,claude-people{--claude-color:var(--ink);--claude-bac
 .map path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .map .sea1{fill:none;stroke:#dde2e4;stroke-width:17px}.map .sea2{fill:none;stroke:#fff;stroke-width:15px}.map .sea3{fill:none;stroke:#c9d1d4;stroke-width:9px}.map .sea4{fill:none;stroke:#fff;stroke-width:7px}
 .map .ctx{fill:#eceeef;stroke:#aab0b2;stroke-width:1px}
+.map .shut{fill:url(#shut);stroke:var(--ink);stroke-width:1.3px;cursor:not-allowed}.map .hbg{fill:#f2f3f3}.map .hbar{fill:#c2c8ca}
+.map.tight .rlabel.shut small{display:none}.rlabel.shut b{background:#f2f3f3;border-style:dashed}.rlabel.shut small{display:block;font:500 13px/1.15 var(--cond);white-space:normal;max-width:140px;color:#34393c}
 .map .land{fill:#fff;stroke:var(--ink);stroke-width:1.3px;cursor:pointer}
 .map .land:hover{fill:#ffeaa3}.map .land.on{fill:#ffedb3}
 .map .dim{opacity:.35}
@@ -152,7 +154,7 @@ claude-share,claude-comment,claude-people{--claude-color:var(--ink);--claude-bac
 .pin i{width:15px;height:15px;border-radius:50%;border:2px solid var(--ink);background:var(--yel);margin:-9px 0 0 -8px;position:absolute;left:0;top:0}
 .pin::before{content:"";position:absolute;left:-16px;top:-17px;width:32px;height:32px}
 .pin span{position:absolute;white-space:nowrap;padding:2px 5px;border-radius:4px;background:rgba(255,255,255,.88)}
-.pin span.r{left:9px;top:-11px}.pin span.l{right:9px;top:-11px}.pin span.t{bottom:9px;left:-12px}.pin span.b{top:8px;left:-6px}.pin span.ul{right:8px;top:-16px}.pin span.dl{right:4px;top:5px}
+.pin span.r{left:9px;top:-11px}.pin span.l{right:9px;top:-11px}.pin span.t{bottom:9px;left:-12px}.pin span.b{top:8px;left:-6px}.pin span.ul{right:8px;top:-16px}.pin span.dl{right:4px;top:5px}.pin span.ur{left:8px;top:-27px}
 .pin:hover i,.pin[aria-pressed=true] i{background:var(--ink)}.pin[aria-pressed=true] span,.pin:hover span{background:var(--ink);color:#fff;z-index:3}
 .map.tight .pin span{display:none}.map.tight .pin[aria-pressed=true] span{display:block}
 .rlabel{pointer-events:none!important;font:600 15px/1.15 var(--cond);text-align:center}

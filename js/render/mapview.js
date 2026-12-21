@@ -9,6 +9,12 @@ DC.MapView = class {
   }
   path(d, cls, to, o = {}) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); if (cls) p.setAttribute('class', cls); for (const k in o) p.setAttribute(k, o[k]); (to || this.svg).append(p); return p; }
   group(cls) { const g = document.createElementNS(NS, 'g'); if (cls) g.setAttribute('class', cls); this.svg.append(g); return g; }
+  // diagonal stripes as a fill (fill: url(#id)). They keep the same size on the screen at every zoom
+  hatch(id) {
+    const make = (tag, o, to) => { const e = document.createElementNS(NS, tag); for (const k in o) e.setAttribute(k, o[k]); to.append(e); return e; };
+    const p = make('pattern', { id, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, this.svg);
+    (this.hatches = this.hatches || []).push([p, make('rect', { class: 'hbg' }, p), make('rect', { class: 'hbar' }, p)]); this.place();
+  }
   // lines along the coast, like on an old engraved map
   coast(d) { for (const c of ['sea1', 'sea2', 'sea3', 'sea4']) this.path(d, c); }
   // the neighbours fade into the paper at the edges of the map (left, right, top, bottom). Draw the country after this, so that it stays sharp
@@ -39,7 +45,11 @@ DC.MapView = class {
   pin(el, x, y) { this.items.push({ el, x, y }); this.pins.append(el); this.one(this.items[this.items.length - 1]); return el; }
   clear(test) { this.items = this.items.filter(i => { if (test && !test(i.el)) return true; i.el.remove(); return false; }); }
   one(i) { const p = this.px(i.x, i.y); i.el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; }
-  place() { if (!this.k) return; this.svg.setAttribute('viewBox', `${this.cx - this.w / 2 / this.k} ${this.cy - this.h / 2 / this.k} ${this.w / this.k} ${this.h / this.k}`); for (const i of this.items) this.one(i); if (this.live && this.o.onview) this.o.onview(this); }
+  place() {
+    if (!this.k) return; this.svg.setAttribute('viewBox', `${this.cx - this.w / 2 / this.k} ${this.cy - this.h / 2 / this.k} ${this.w / this.k} ${this.h / this.k}`); for (const i of this.items) this.one(i);
+    for (const [p, bg, bar] of this.hatches || []) { const s = 7 / this.k; for (const e of [p, bg, bar]) { e.setAttribute('width', e === bar ? s * .22 : s); e.setAttribute('height', s); } }
+    if (this.live && this.o.onview) this.o.onview(this);
+  }
   hands() {
     const P = new Map(), el = this.el; let moved = 0;
     el.addEventListener('pointerdown', e => { if (e.button) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) moved = 0; });

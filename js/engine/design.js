@@ -78,6 +78,7 @@ DC.downtime = function (S) {
   disaster += HAZ[region.haz[1]] * g('flood') * wet * (kind === 'sea' ? 0 : 1);
   disaster += HAZ[stormy] * g('storm') * (kind === 'mine' ? .2 : st === 'modules' ? 1.2 : 1);
   disaster += HAZ[region.haz[3] || 0];
+  disaster += HAZ[region.haz[4] || 0] * (kind === 'mine' ? .15 : kind === 'sea' ? .5 : st === 'concrete' || st === 'tower' ? .8 : 1);   // air attacks: rock and concrete protect
   disaster *= .6 + .4 * longK;
   disaster += O('fire').min * (O('battery').fireRisk && !O('fire').coolsBattery ? 2.8 : 1);
   disaster += S.flaws || 0;                                          // mistakes in the site layout

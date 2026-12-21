@@ -4,7 +4,8 @@ const { h, app, screens } = DC, WORD = { cost: ['very cheap', 'cheap', 'average'
 const step = (v, s) => s.findIndex(x => v < x) < 0 ? s.length : s.findIndex(x => v < x);
 
 // --------------------------------------------------------------- the world
-const SIDE = { us: 'r', ca: 'r', br: 'r', ie: 'dl', gb: 'ul', de: 'r', no: 'r', is: 'l', ro: 'b', ae: 'b', in: 'r', sg: 'r', jp: 'r', au: 'r', za: 'r', ke: 'r' };
+// which side of its pin each name goes, chosen so names cover no other pin or name at most zooms (Europe is crowded)
+const SIDE = { us: 'r', ca: 'r', br: 'r', ie: 'l', gb: 'ur', de: 'dl', no: 'ur', is: 'l', ro: 'b', ae: 'l', in: 'r', sg: 'r', jp: 'r', au: 'r', za: 'r', ke: 'r', ua: 'r' };
 const LANDS = { x: 130, y: 10, w: 1760, h: 815 };            // the part of the world map that matters
 screens.world = function (main) {
   const S = app.S, client = DC.clientById[S.client], W = DC.maps.world, stage = h('div.stage'), panel = h('div.panel', h('div.pad')), body = panel.firstChild; let on = null;
@@ -13,7 +14,7 @@ screens.world = function (main) {
   map.coast(W.others + Object.values(W.playable).join('')); map.path(W.others, 'ctx'); const shapes = {}, pins = {};
   for (const c of DC.countries) {
     if (W.playable[c.id]) { shapes[c.id] = map.path(W.playable[c.id], 'land'); shapes[c.id].addEventListener('click', () => pick(c.id)); }
-    pins[c.id] = map.pin(h('button.pin', { 'aria-pressed': 'false', 'aria-label': c.name, onclick: () => pick(c.id) }, h('i'), h('span.' + SIDE[c.id], c.name)), ...DC.projectWorld(W, ...c.pin));
+    pins[c.id] = map.pin(h('button.pin', { 'aria-pressed': 'false', 'aria-label': c.name, onclick: () => pick(c.id) }, h('i'), h('span.' + (SIDE[c.id] || 'r'), c.name)), ...DC.projectWorld(W, ...c.pin));
   }
   stage.append(h('button.box.space', { onclick: space }, DC.draw('<svg viewBox="0 0 46 38" fill="none" stroke="#17191b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M17 14h12v11H17z" fill="#ffd23b"/><path d="M2 15h11v9H2zM33 15h11v9H33z" fill="#fff"/><path d="M13 19h4M29 19h4M6 15v9M9.500 15v9M37 15v9M40.500 15v9M23 14V8M19 6a5 5 0 0 1 8 0M23 25v4"/></svg>'), h('b', 'What about space?')), DC.zoomer({ zoom: f => map.zoom(f), home: () => map.fly(LANDS) }));
   const top = Math.max(...DC.countries.map(c => c.wpw)), dirty = Math.max(...DC.countries.map(c => c.co2)), slow = Math.max(...DC.countries.map(c => c.permit)), dear = Math.max(...DC.countries.flatMap(c => c.regions.map(r => r.kwh)));
@@ -43,14 +44,14 @@ screens.world = function (main) {
 };
 
 // --------------------------------------------------------------- the map of one country
-const DANGER = ['Earthquakes', 'Floods', 'Storms', 'Volcano'], haz = r => Math.max(...r.haz), worst = r => haz(r) ? DANGER.filter((_, i) => r.haz[i] === haz(r)).join(', ') : 'None';
+const DANGER = ['Earthquakes', 'Floods', 'Storms', 'Volcano', 'Air attacks'], haz = r => Math.max(...r.haz), worst = r => haz(r) ? DANGER.filter((_, i) => r.haz[i] === haz(r)).join(', ') : 'None';
 const LAYERS = [
   { id: 'land', name: 'Land', icon: 'coin', v: r => r.land, t: r => '$' + DC.big(r.land), steps: [60, 200, 700, 2000], ends: ['cheap', 'expensive'], note: 'US$ per m² of land with services' },
   { id: 'kwh', name: 'Electricity', icon: 'power', v: r => r.kwh, t: r => '$' + r.kwh.toFixed(3), steps: [.06, .08, .105, .14], ends: ['cheap', 'expensive'], note: 'US$ per kWh for a large user' },
   { id: 'wait', name: 'Grid queue', icon: 'clock', v: r => r.wait, t: r => r.wait + ' weeks', steps: [35, 50, 70, 90], ends: ['short', 'long'], note: 'Weeks until a big grid connection' },
   { id: 'temp', name: 'Climate', icon: 'temp', v: r => r.t[0], t: r => Math.round(r.t[0]) + ' °C', steps: [6, 11, 18, 24], ends: ['cold', 'hot'], note: 'Average temperature of the year' },
   { id: 'water', name: 'Water', icon: 'water', v: r => r.water, t: r => ['plenty', 'enough', 'limited', 'scarce', 'very scarce'][r.water - 1], steps: [2, 3, 4, 5], ends: ['plenty', 'very scarce'], note: 'How hard it is to get water' },
-  { id: 'risk', name: 'Dangers', icon: 'risk', v: haz, t: worst, steps: [1, 2, 3], ends: ['calm', 'severe'], note: 'Earthquakes, floods, storms, volcanoes' },
+  { id: 'risk', name: 'Dangers', icon: 'risk', v: haz, t: worst, steps: [1, 2, 3], ends: ['calm', 'severe'], note: c => 'Earthquakes, floods, storms, volcanoes' + (c.regions.some(r => r.haz[4]) ? ', air attacks' : '') },
   { id: 'ms', name: 'Internet', icon: 'net', v: r => r.ms, t: r => r.ms + ' ms', steps: [5, 10, 18, 30], ends: ['close to users', 'far away'], note: 'Delay to many internet users' },
 ];
 const RAMP = ['#ffffff', '#e6e9ea', '#c6cccf', '#9ca4a7', '#737b7f'];
@@ -64,16 +65,21 @@ screens.land = function (main) {
   const S = app.S, client = DC.clientById[S.client], country = DC.countryById[S.country], M = DC.maps[country.id], stage = h('div.stage'), panel = h('div.panel', h('div.pad')), body = panel.firstChild;
   let layer = LAYERS[0], region = null, plot = null, preview = null; main.append(h('div.duo', stage, panel));
   const map = new DC.MapView(stage, M, { max: 16, pad: [74, 24, 40, 24], onview: () => spread() }), shapes = {}, all = country.regions.map(r => M.regions[r.id]).join('');
-  map.coast(M.context + all); map.path(M.context, 'ctx'); map.fade(); for (const r of country.regions) { shapes[r.id] = map.path(M.regions[r.id], 'land'); shapes[r.id].addEventListener('click', () => open(r)); }
+  map.coast(M.context + all + (M.closed || '')); map.path(M.context, 'ctx'); map.fade(); for (const r of country.regions) { shapes[r.id] = map.path(M.regions[r.id], 'land'); shapes[r.id].addEventListener('click', () => open(r)); }
   if (country.id === 'ca') map.fade([2]);                     // the Arctic islands of Canada do not fit on the map
+  if (M.closed) { map.hatch('shut'); map.path(M.closed, 'shut').addEventListener('click', () => app.toast(`${country.shut.why}: no land is for sale here.`)); }   // part of the country, but not for sale
   const chips = h('div.layers', { role: 'group', 'aria-label': 'What the map shows' }, LAYERS.map(l => h('button.chip', { 'aria-pressed': String(l === layer), onclick: e => { layer = l; for (const c of chips.children) c.setAttribute('aria-pressed', c === e.currentTarget); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); paint(); if (!region) list(); } }, DC.icon(l.icon), l.name))), legend = h('div.legend');
   stage.append(chips, legend, DC.zoomer({ zoom: f => map.zoom(f), home: () => region ? look() : map.whole() }));
   const plotsOf = r => DC.makePlots(r, S.seed), at = r => DC.project(M, ...r.at);
 
   function paint() {
     for (const r of country.regions) { const p = shapes[r.id]; p.classList.toggle('on', r === region); p.classList.toggle('dim', !!region && r !== region); p.style.fill = r === region ? '' : RAMP[step(layer.v(r), layer.steps)]; }
-    map.clear(); legend.hidden = !!region && map.w < 560; legend.replaceChildren(h('div.note', layer.note), h('div.ramp', RAMP.slice(0, layer.steps.length + 1).map(c => h('i', { style: { background: c } }))), h('div.ends', h('span', layer.ends[0]), h('span', layer.ends[1])));
-    if (!region) { for (const r of country.regions) map.pin(h('div.rlabel', h('b', h('span.hub', map.w < 560 ? '' : r.hub + ' '), layer.t(r))), ...at(r)); untangle(); return; }
+    map.clear(); legend.hidden = !!region && map.w < 560; legend.replaceChildren(h('div.note', typeof layer.note === 'function' ? layer.note(country) : layer.note), h('div.ramp', RAMP.slice(0, layer.steps.length + 1).map(c => h('i', { style: { background: c } }))), h('div.ends', h('span', layer.ends[0]), h('span', layer.ends[1])));
+    if (!region) {
+      for (const r of country.regions) map.pin(h('div.rlabel', h('b', h('span.hub', map.w < 560 ? '' : r.hub + ' '), layer.t(r))), ...at(r));
+      if (M.closed) map.pin(h('div.rlabel.shut', h('b', 'Not for sale', h('small', country.shut.why))), ...DC.project(M, ...country.shut.at));
+      untangle(); return;
+    }
     for (const c of country.cities) map.pin(h('div.city', h('i'), h('span', c[0])), ...DC.project(M, c[1], c[2]));
     for (const p of plotsOf(region)) map.pin(h('button.sale', { 'aria-pressed': String(p === plot), 'aria-label': `${p.name}, ${DC.kinds[p.kind].name}, ${DC.money(p.cost)}`, onclick: () => choose(p) }, h('b', DC.icon(p.kind), DC.money(p.cost)), h('i')), p.x, p.y);
     spread();

@@ -8,7 +8,7 @@ screens.sources = function (main) {
     h('header', h('h1', 'Where the numbers come from'), h('p', 'This game is a toy with real numbers inside. Country data and stories come from published sources. The differences between regions and the effect of each design choice are mostly our estimates. So please enjoy it, but do not plan a real data centre with it.')),
     h('div.key', { style: { 'font-size': '16px', gap: '8px 22px' } }, Object.entries(DC.sourceTypes).map(([id, t]) => h('span', flag(id), t[1]))),
     DC.sources.map(g => h('section', h('h2', g.title), g.items.map(([what, type, text, ...links]) => h('div.src', h('div', h('h3', what), flag(type)), h('div', h('p', text), links.length > 0 && h('p.links', links.map(([name, url]) => h('a', { href: url, target: '_blank', rel: 'noopener' }, name)))))))),
-    h('section', h('h2', 'The 16 countries'), h('div.scrolls', h('table', h('thead', h('tr', h('th', 'Country'), h('th.n', 'Cost per MW'), h('th.n', 'CO₂ per kWh'), h('th', 'Source of the cost'))),
+    h('section', h('h2', `The ${DC.countries.length} countries`), h('div.scrolls', h('table', h('thead', h('tr', h('th', 'Country'), h('th.n', 'Cost per MW'), h('th.n', 'CO₂ per kWh'), h('th', 'Source of the cost'))),
       h('tbody', DC.countries.map(c => { const [t, text] = where(c); return h('tr', h('td', c.name), h('td.n', `$${c.wpw.toFixed(2)}M`), h('td.n', c.co2 + ' g'), h('td', flag(t), t !== 'guess' && h('span.roomy', ' ' + text))); })))))));
 };
 })(globalThis.DC = globalThis.DC || {});

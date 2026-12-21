@@ -120,6 +120,23 @@ DC.events = [
   text: 'A medium earthquake at 5:40 in the morning. Cups fall, dogs bark, the crane swings.',
   opts: S => [{ t: 'Check every joint', d: 'Engineers look at all columns and bolts', cost: .25, weeks: 1, q: .03, res: opt(S, 'quake') === 'yes' ? 'Your earthquake design did its job. Two bolts need a turn.' : 'Some cracks, all repaired. Maybe earthquake bracing was not such a silly idea.' }, { t: 'Looks fine from here', d: 'The coffee machine still works', q: opt(S, 'quake') === 'yes' ? -.03 : -.12, bad: opt(S, 'quake') !== 'yes', res: 'You go on. Nobody looks at the crack behind the stairs.' }],
   real: 'In Japan, many data centres stand on rubber bearings. The ground moves, and the building stays almost still.' },
+// ------------------------------------------------------------------ a country at war
+{ id: 'sirens', phase: ['prep', 'build'], w: 3, title: 'Air-raid alert', when: S => S.country === 'ua' && !mine(S),
+  text: 'The sirens start at two in the afternoon. Everybody leaves the site for a shelter until the all-clear. This week there were nine alerts, and some lasted for hours.',
+  opts: () => [{ t: 'Build a shelter on site', d: 'Concrete, for 200 people, a few steps from the work', cost: .4, res: 'Now the crew waits underground next to the site, and starts again minutes after the all-clear.' },
+    { t: 'Use the shelter in town', d: 'It is free, but 15 minutes away', weeks: 4, res: 'Every alert now costs an hour of walking and waiting. Over the months, that adds up to four weeks.' },
+    { t: 'Keep working during alerts', d: 'The deadline will not wait', weeks: 2, q: -.04, bad: true, res: 'Half of the crew refuses, and the other half works nervously and makes mistakes. You lose two weeks anyway.' }],
+  real: 'Alerts are not equal across Ukraine. In 2025, Zakarpattia in the far west had about 126 air-raid alerts, and the Kharkiv region about 2,000.' },
+{ id: 'dark', phase: ['prep', 'build'], w: 2.5, title: 'The substation is hit', when: S => S.country === 'ua',
+  text: 'At night, drones hit the substation that feeds the town. The grid company says the repair can take weeks. Your welders and cranes need power tomorrow morning.',
+  opts: () => [{ t: 'Rent generators for the site', d: 'Three big diesel sets and daily fuel trucks', cost: .3, res: 'The generators roar day and night. The work never stops, and you learn where to buy fuel in a crisis.' },
+    { t: 'Wait for the repair crews', d: 'They work around the clock', weeks: 3, res: 'The repair crews work day and night. Still, it takes three weeks.' }],
+  real: 'In April 2024, missiles destroyed the Trypilska power plant, the largest in the Kyiv region. Its owner, Centrenergo, lost all of its power generation.' },
+{ id: 'seamine', phase: ['prep', 'build'], w: 3, title: 'Something round in the water', when: S => S.country === 'ua' && sea(S),
+  text: 'The crew of your work boat sees a rusty ball with spikes, floating 300 m away. It is a sea mine, and it is drifting towards your site.',
+  opts: () => [{ t: 'Stop work and call the navy', d: 'Free, but the navy has a long list', weeks: 3, res: 'Navy divers tow the mine away and destroy it far out at sea. Then they check your site again, slowly and carefully.' },
+    { t: 'Hire a mine-clearing company', d: 'Specialists with sonar and divers', cost: .35, weeks: 1, res: 'The divers check the whole cable route with sonar. They find a second mine on the seabed, close to where your cable would lie.' }],
+  real: 'Since 2022, sea mines have drifted to the coasts of Romania, Bulgaria and Turkey. In 2024 the three countries formed a joint team to clear them.' },
 ];
 DC.eventById = Object.fromEntries(DC.events.map(e => [e.id, e]));
 })(globalThis.DC = globalThis.DC || {});

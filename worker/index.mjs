@@ -12,7 +12,7 @@
 export const GRADES = [[90, 'S'], [80, 'A'], [69, 'B'], [57, 'C'], [45, 'D'], [30, 'E'], [0, 'F']];   // the same as DC.grade
 export const grade = total => GRADES.find(([min]) => total >= min)[1];
 export const CLIENTS = ['stream', 'cloud', 'green', 'bank', 'ai'];
-export const COUNTRIES = ['us', 'ca', 'br', 'ie', 'gb', 'de', 'no', 'is', 'ro', 'ae', 'in', 'sg', 'jp', 'au', 'za', 'ke'];
+export const COUNTRIES = ['us', 'ca', 'br', 'ie', 'gb', 'de', 'no', 'is', 'ro', 'ae', 'in', 'sg', 'jp', 'au', 'za', 'ke', 'ua'];
 export const KINDS = ['park', 'ready', 'farm', 'brown', 'mine', 'sea'];
 export const NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]*$/u;
 const TOP = 100, PAUSE = 15000, MAX_BODY = 2000, CODE = /^[0-9a-f]{32}$/, DAILY = 5000;

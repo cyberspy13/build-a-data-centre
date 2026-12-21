@@ -38,3 +38,12 @@ test('every local law can be obeyed', () => {
   const { improve } = require('./bot.js');
   for (const [r, cl] of [['de-fr', 'bank'], ['de-no', 'stream'], ['sg-we', 'cloud'], ['sg-we', 'ai'], ['ie-du', 'cloud']]) { const S = started(r, 0); S.client = cl; S.design = DC.basicDesign(S); S.prep.plant = {}; improve(S, 1); assert.ok(DC.lawCheck(S).ok, `${r} ${cl}: ${(DC.lawCheck(S).bad || []).join()}`); }
 });
+test('air attacks add downtime, and rock and concrete protect', () => {
+  const r = DC.regionById['ua-od'], plots = DC.makePlots(r, 'c'), park = started('ua-od', plots.findIndex(p => p.kind === 'park')), mine = started('ua-od', plots.findIndex(p => p.kind === 'mine'));
+  const calm = S => { const keep = r.haz; r.haz = [...keep.slice(0, 4), 0]; try { return DC.downtime(S).parts.disaster; } finally { r.haz = keep; } };
+  const war = S => DC.downtime(S).parts.disaster - calm(S), concrete = { ...park, design: { ...park.design, structure: 'concrete' } };
+  assert.ok(war(park) > 30, 'attacks cost a park plot ' + war(park));
+  assert.ok(war(mine) < war(park) * .3, 'rock protects');
+  assert.ok(war(concrete) < war(park), 'concrete protects');
+  for (const c of DC.countries) if (c.id !== 'ua') for (const x of c.regions) assert.ok(!x.haz[4], x.id + ' is not at war');
+});

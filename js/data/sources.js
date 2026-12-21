@@ -20,7 +20,7 @@ DC.sources = [
   ['Planning time', 'guess', 'Real projects take from a few months to many years. We chose one typical value for each country.'],
 ] },
 { title: 'Electricity and climate', items: [
-  ['CO₂ of each grid', 'real', 'Grams of CO₂ for each kWh in 2025, for all 16 countries. Where one part of a country is much cleaner or dirtier, the region has its own estimated value.', ['Our World in Data and Ember', 'https://ourworldindata.org/grapher/carbon-intensity-electricity?tab=table']],
+  ['CO₂ of each grid', 'real', 'Grams of CO₂ for each kWh in 2025. For Ukraine, the newest published value is from 2022. Where one part of a country is much cleaner or dirtier, the region has its own estimated value.', ['Our World in Data and Ember', 'https://ourworldindata.org/grapher/carbon-intensity-electricity?tab=table']],
   ['Price of electricity', 'round', 'Large users pay less than normal companies, so the game takes 60 to 75% of the published business price. The differences between regions are estimates.', ['GlobalPetrolPrices', 'https://www.globalpetrolprices.com/electricity_prices/'], ['Brussels Times', 'https://www.brusselstimes.com/2391539/eu-electricity-prices-for-businesses-drop-but-nordic-nations-see-sharp-rises']],
   ['Power cuts', 'round', 'Based on national statistics, where they exist. South Africa passed a full year without planned power cuts in 2026, so the game does not pretend that they happen every day.', ['US energy agency', 'https://www.eia.gov/electricity/annual/html/epa_11_01.html'], ['European regulators', 'https://aegis.acer.europa.eu/chest/dataitems/1051/view'], ['SA News', 'https://www.sanews.gov.za/south-africa/eskom-reaches-one-year-no-load-shedding']],
   ['Weather', 'round', 'Each region has an average temperature, a season, a day and night difference and a humidity. From these, the game calculates every hour of a typical year, and from that the PUE of your cooling system.'],
@@ -53,8 +53,17 @@ DC.sources = [
   ['Rain inside the building', 'real', 'In 2011, warm and wet air made a small cloud inside a new Facebook data centre. Water dripped on the servers.', ['Gizmodo', 'https://gizmodo.com/facebooks-data-center-humidity-challenge-was-indoor-512173504']],
   ['Cooling with snow', 'real', 'A data centre in Bibai, Japan, stored winter snow for the summer, and used the warm water for an eel farm.', ['Government of Japan', 'https://gov-online.go.jp/eng/publicity/book/hlj/html/202201/202201_07_en.html']],
 ] },
+{ title: 'Ukraine', items: [
+  ['The plants at Novodnistrovsk', 'real', 'A 702 MW hydro plant, and a pumped storage plant where four of seven planned 324 MW units run today. Missiles and drones hit the hydro plant in March 2026, and oil leaked into the Dniester.', ['Wikipedia: Dniester pumped storage plant', 'https://en.wikipedia.org/wiki/Dniester_Pumped_Storage_Power_Station'], ['Euromaidan Press', 'https://euromaidanpress.com/2026/03/16/russia-hit-ukraines-hydropower-plant-eight-days-ago-it-poisoned-a-river-crossing-into-moldova/']],
+  ['Air attacks', 'round', 'Strikes hit several data centres in Kyiv in September 2026. In 2025, missiles hit a US-owned factory in Mukachevo, far in the west. How much rock and concrete protect in the game is our estimate.', ['Data Center Dynamics', 'https://datacenterdynamics.com/en/news/ballistic-strike-in-kyiv-ukraine-leaves-datagroup-data-center-inoperable'], ['NPR', 'https://npr.org/2025/08/21/g-s1-84146/russia-ukraine-american-factory']],
+  ['Air-raid alerts', 'real', 'In 2025, Zakarpattia had about 126 alerts, and the Kharkiv region about 2,000.', ['UNN', 'https://unn.ua/en/news/how-long-did-the-air-raid-alert-last-and-what-did-russia-bomb-ukraine-with-in-2025-infographic-data']],
+  ['A power plant destroyed', 'real', 'Missiles destroyed the Trypilska power plant near Kyiv on 11 April 2024.', ['Ukrainska Pravda', 'https://www.pravda.com.ua/eng/news/2024/04/11/7450746/']],
+  ['Electricity prices', 'round', 'On the day-ahead market, a MWh cost between about 5,000 and 9,800 hryvnias in the first half of 2026. The national grid adds about 930. The game uses about $0.17 per kWh.', ['Market operator OREE', 'https://www.oree.com.ua/index.php/newsctr/n/33780'], ['GMK Center', 'https://gmk.center/en/news/the-neurc-has-increased-ukrenergo-s-electricity-transmission-tariff-with-effect-from-1-august/']],
+  ['Catacombs and sea mines', 'real', 'Up to 2,500 km of old limestone quarries run under Odesa. Mines that drift in the Black Sea since 2022 are cleared by a joint team of Romania, Bulgaria and Turkey.', ['Wikipedia: Odesa catacombs', 'https://en.wikipedia.org/wiki/Odesa_catacombs'], ['Al Jazeera', 'https://www.aljazeera.com/news/2024/1/11/nato-allies-turkey-romania-bulgaria-sign-deal-to-clear-black-sea-mines']],
+  ['No land for sale', 'guess', 'Nothing is for sale in the occupied areas, near the front line or in the border zone, as they were in December 2026. The line follows whole regions, so it is only rough.'],
+] },
 { title: 'Maps and letters', items: [
-  ['Maps', 'real', 'Natural Earth, free for everybody to use. The borders of some regions are simplified.', ['Natural Earth', 'https://www.naturalearthdata.com/']],
+  ['Maps', 'real', 'Natural Earth, free for everybody to use. The borders of some regions are simplified. Crimea is drawn as part of Ukraine, inside its internationally recognised borders.', ['Natural Earth', 'https://www.naturalearthdata.com/']],
   ['Typeface', 'real', 'Barlow by Jeremy Tribby, under the SIL Open Font License.', ['Barlow', 'https://github.com/jpt/barlow']],
 ] },
 ];

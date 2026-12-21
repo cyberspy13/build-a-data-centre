@@ -5,9 +5,10 @@ require('../js/data/maps.js'); require('../js/data/countries.js'); require('../j
 const DC = globalThis.DC;
 
 const regionAt = (map, x, y) => Object.keys(map.regions).find(r => DC.inPath(map.regions[r], x, y));
+const closedAt = (map, x, y) => !!map.closed && DC.inPath(map.closed, x, y);
 
 test('countries and maps list the same regions', () => {
-  assert.equal(DC.countries.length, 16);
+  assert.equal(DC.countries.length, 17);
   for (const c of DC.countries) {
     assert.ok(DC.maps[c.id], c.id + ' has a map');
     assert.deepEqual(c.regions.map(r => r.id).sort(), Object.keys(DC.maps[c.id].regions).sort(), c.id);
@@ -33,7 +34,7 @@ test('sea sites are in open water, on the map, and near their region', () => {
     if (!r.sea) continue;
     const map = DC.maps[c.id], [x, y] = DC.project(map, r.sea[0], r.sea[1]);
     const km = DC.pathDistance(map.regions[r.id], x, y) * map.km;
-    if (regionAt(map, x, y) || DC.inPath(map.context, x, y)) wrong.push(`${r.id} sea is on land`);
+    if (regionAt(map, x, y) || closedAt(map, x, y) || DC.inPath(map.context, x, y)) wrong.push(`${r.id} sea is on land`);
     if (x < 10 || y < 10 || x > map.w - 10 || y > map.h - 10) wrong.push(`${r.id} sea is off the map (${x.toFixed(0)}, ${y.toFixed(0)} of ${map.w}x${map.h})`);
     if (km > Math.max(160, map.km * 110)) wrong.push(`${r.id} sea is ${km.toFixed(0)} km from the coast`);
     if (r.sea.length !== 5 || r.sea[3] > r.sea[4]) wrong.push(`${r.id} sea temperatures`);
@@ -45,7 +46,7 @@ test('cities are on land and inside the country', () => {
   const wrong = [];
   for (const c of DC.countries) for (const [name, lon, lat] of c.cities) {
     const map = DC.maps[c.id], [x, y] = DC.project(map, lon, lat);
-    if (!regionAt(map, x, y)) wrong.push(`${c.id} ${name} is outside the regions, ${(Math.min(...Object.values(map.regions).map(d => DC.pathDistance(d, x, y))) * map.km).toFixed(1)} km`);
+    if (!regionAt(map, x, y) && !closedAt(map, x, y)) wrong.push(`${c.id} ${name} is outside the regions, ${(Math.min(...Object.values(map.regions).map(d => DC.pathDistance(d, x, y))) * map.km).toFixed(1)} km`);
   }
   assert.deepEqual(wrong, []);
 });
@@ -65,4 +66,22 @@ test('region numbers are inside sensible limits', () => {
       assert.ok(r.note.length > 30 && r.note.length < 200, r.id + ' note length ' + r.note.length);
     }
   }
+});
+
+test('land that is not for sale is drawn as part of the country', () => {
+  const ua = DC.maps.ua, at = (lon, lat) => DC.project(ua, lon, lat), c = DC.countryById.ua;
+  assert.ok(closedAt(ua, ...at(...c.shut.at)), 'the label sits on the closed area');
+  for (const [name, lon, lat] of [['Simferopol', 34.1, 44.95], ['Sevastopol', 33.52, 44.6], ['Donetsk', 37.8, 48.0], ['Kharkiv', 36.25, 50.0]]) {
+    const [x, y] = at(lon, lat);
+    assert.ok(closedAt(ua, x, y), name + ' is closed'); assert.ok(!regionAt(ua, x, y), name + ' is not for sale'); assert.ok(!DC.inPath(ua.context, x, y), name + ' is not a neighbour');
+  }
+  for (const r of c.regions) assert.ok(!closedAt(ua, ...at(...r.at)), r.id + ' hub is for sale');
+  for (const other of DC.countries) if (other.id !== 'ua') assert.ok(!DC.maps[other.id].closed && !other.shut, other.id);
+});
+test('the world map shows Crimea as part of Ukraine', () => {
+  const W = DC.maps.world, x = 2000 / (2 * 2.7066), rad = Math.PI / 180;
+  const ee = (lon, lat) => { const t = Math.asin(Math.sqrt(3) / 2 * Math.sin(lat * rad)), t2 = t * t, t6 = t2 * t2 * t2; return [(2 * Math.sqrt(3) * lon * rad * Math.cos(t) / (3 * (9 * 0.003796 * t6 * t2 + 7 * 0.000893 * t6 + 3 * -0.081106 * t2 + 1.340264)) + 2.7066) * x, (-t * (0.003796 * t6 * t2 + 0.000893 * t6 - 0.081106 * t2 + 1.340264) + 1.3173) * x]; };
+  const crimea = ee(34.1, 45.2), kyiv = ee(30.5, 50.45), moscow = ee(37.6, 55.75);
+  assert.ok(DC.inPath(W.playable.ua, ...crimea) && !DC.inPath(W.others, ...crimea), 'Crimea');
+  assert.ok(DC.inPath(W.playable.ua, ...kyiv), 'Kyiv'); assert.ok(DC.inPath(W.others, ...moscow) && !DC.inPath(W.playable.ua, ...moscow), 'Moscow');
 });
