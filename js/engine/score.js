@@ -49,8 +49,9 @@ DC.results = function (S) {
   const q = S.quiz; cat('know', 'Knowledge', q.total ? q.right / q.total : 0, [say(q.right >= q.total * .7, `${q.right} of ${q.total} questions right.`)]);
 
   let total = cats.reduce((a, c) => a + c.points, 0);
-  const fine = law && !law.ok ? 8 : 0; total = Math.max(0, total - fine); if (S.broke) total = Math.min(total, 25);
-  return { cats, total: Math.round(total), grade: DC.grade(total), down, op, co2, law, fine, lay, end, wishes };
+  const fine = law && !law.ok ? 8 : 0; total = Math.round(Math.max(0, total - fine)); if (S.broke) total = Math.min(total, 25);
+  // the grade belongs to the points the player sees: 56.7 shows as 57 points, so it is a C. The leaderboard server checks this
+  return { cats, total, grade: DC.grade(total), down, op, co2, law, fine, lay, end, wishes };
 };
 DC.grade = t => t >= 90 ? 'S' : t >= 80 ? 'A' : t >= 69 ? 'B' : t >= 57 ? 'C' : t >= 45 ? 'D' : t >= 30 ? 'E' : 'F';
 DC.minutes = m => m >= 600 ? (m / 60).toFixed(0) + ' hours' : m >= 120 ? (m / 60).toFixed(1) + ' hours' : Math.round(m) + ' minutes';

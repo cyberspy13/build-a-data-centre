@@ -127,3 +127,16 @@ test('a new, empty database gets its tables on the first visit, and making them 
   assert.equal(d.sqlite.prepare('SELECT COUNT(*) AS n FROM stats').get().n, 1);
   const s = await server(); assert.equal((await s.send()).status, 200, 'the very first visit can be a new score');
 });
+
+test('the server takes the score of a finished game, also right on a grade line', async () => {
+  const { play } = require('./bot.js'), s = await server(), seen = []; let n = 1;
+  // these games end half a point under a grade line, so their points round up to it: 29.6 is 30 points and an E, not an F
+  for (const [client, region, plot, skill] of [['bank', 'sg-nw', 1, 'careless'], ['cloud', 'ie-we', 1, 'careless'], ['green', 'ua-dn', 0, 'careless'], ['stream', 'ca-on', 4, 'careless'], ['stream', 'us-mw', 2, 'normal'], ['stream', 'ie-mi', 0, 'expert']]) {
+    const { S } = play(client, region, plot, 'g', skill), r = DC.results(S); seen.push(r.total);
+    assert.equal(r.grade, DC.grade(r.total), `${client} ${region}: ${r.total} points, but grade ${r.grade}`);
+    s.later(); n++;      // what the game sends (js/ui/leaders.js)
+    const x = await s.send({ player: code(n), name: 'Player ' + n, game: 'g' + n, total: r.total, grade: r.grade, broke: !!S.broke, client: S.client, region: S.region, kind: S.plot.kind, week: r.end });
+    assert.equal(x.status, 200, `${client} ${region}, ${r.total} points: ${x.text}`);
+  }
+  assert.ok([30, 45, 57, 69, 80, 90].some(t => seen.includes(t)), 'no game ends on a grade line any more, find new ones: ' + seen.join(', '));
+});
