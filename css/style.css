@@ -46,6 +46,7 @@ claude-share,claude-comment,claude-people{--claude-color:var(--ink);--claude-bac
 .hud .bad dd small{color:#fff}
 .hud .who{flex:1 1 auto;border:0;align-items:flex-end;text-align:right;overflow:hidden}
 .hud .who dd{font-size:18px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hud .tap{cursor:pointer}.hud .tap:hover{background:var(--ground)}.hud .tap:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}.hud .tap dt{text-decoration:underline dotted;text-underline-offset:3px}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:9px 18px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);font:600 17px/1.2 var(--body);text-align:center}
@@ -74,6 +75,7 @@ claude-share,claude-comment,claude-people{--claude-color:var(--ink);--claude-bac
 .facts>div{display:grid;grid-template-columns:subgrid;grid-column:1/-1;padding:7px 0;border-top:1px solid var(--line);align-items:start}
 .facts>div:first-child{border-top:0}
 .facts dt{color:var(--soft);display:flex;gap:9px;align-items:center}.facts dt .ic{width:19px;height:19px}
+.facts>.sum{border-top:2px solid var(--ink)}.facts .sum dt{color:var(--ink);font-weight:700}.facts .sum dd{font-size:18px}
 .facts dd{text-align:right;font-weight:600}.facts dd small{display:block;font-weight:400;font-size:14px;line-height:1.35;color:var(--soft)}
 .say{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:end}
 .say .face{width:58px;height:58px}

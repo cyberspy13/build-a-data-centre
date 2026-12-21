@@ -53,15 +53,31 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && app
 // --------------------------------------------------------------- numbers at the top
 app.hud = function () {
   const S = app.S, on = S && !['start', 'sources'].includes(app.screen); bar.hidden = !on; if (!on) return;
-  const c = DC.clientById[S.client], f = S.plot && S.phase !== 'report' && S.phase !== 'test' ? DC.forecast(S) : null, left = f ? f.left : S.money, box = (name, v, small, bad, tip) => h('div' + (bad ? '.bad' : ''), { title: tip }, h('dt', name), h('dd', v, small && h('small', ' ' + small)));
+  const c = DC.clientById[S.client], f = S.plot && S.phase !== 'report' && S.phase !== 'test' ? DC.forecast(S) : null, left = f ? f.left : S.money;
+  const box = (name, v, small, bad, tip, go) => h('div' + (bad ? '.bad' : '') + (go ? '.tap' : ''), { title: tip, role: go && 'button', tabindex: go && '0', onclick: go, onkeydown: go && (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }) }, h('dt', name), h('dd', v, small && h('small', ' ' + small)));
   const list = [box('Money', DC.money(S.money), S.plot ? '' : 'budget', S.money < 0, S.money < 0 ? 'You are using the bank loan. It stops at $30M.' : 'What is in the bank now')];
   if (S.plot) {
-    if (f) list.push(box('At the end', DC.money(left), left < 0 ? '' : 'left', left < 0, left < 0 ? 'You will need the bank, even if nothing goes wrong' : 'What will be left if nothing goes wrong'));
+    if (f) list.push(box('At the end', DC.money(left), left < 0 ? '' : 'left', left < 0, (left < 0 ? 'You will need the bank, even if nothing goes wrong' : 'What will be left if nothing goes wrong') + '. Click to see the sums.', app.sums));
     list.push(box('Week', String(S.end || S.week), 'of ' + S.deadline, (S.end || S.week) > S.deadline, 'The date in the contract is week ' + S.deadline));
     if (f) list.push(box('Ready in', 'week ' + f.end, '', f.end > S.deadline, 'If nothing goes wrong'));
   } else list.push(box('Servers', c.mw + ' MW'), box('Contract', c.weeks + ' weeks'));
   list.push(h('div.who', h('dt', c.name), h('dd', S.plot ? `${S.plot.name}, ${DC.countryById[S.country].name}` : c.kind)));
   bar.replaceChildren(h('button.sq', { 'aria-label': 'Menu', onclick: app.menu }, DC.icon('menu')), h('dl.hud', list));
+};
+// "At the end" is the money now minus everything still to pay. These are the sums, for the pop-up and the Project tab
+const OWED = { building: ['hall', 'The building'], road: ['road', 'Road'], power: ['power', 'Power line and substation'], water: ['water', 'Water pipe'], fibre: ['fibre', 'Fibre'], grid: ['clock', 'Grid connection'], plant: ['power', 'Own power plant'], permit: ['permit', 'Planning permission'], ground: ['ground', 'Ground work'], team: ['people', 'Wages'] };
+app.owed = (S, f) => [
+  h('div', h('dt', DC.icon('coin'), 'Money now'), h('dd', DC.money(S.money))),
+  f.parts.map(([id, v]) => h('div', h('dt', DC.icon(OWED[id][0]), OWED[id][1]), h('dd', DC.money(-v), id === 'team' && h('small', 'until week ' + f.end)))),
+  h('div.sum', h('dt', 'At the end'), h('dd', DC.money(f.left), h('small', f.left < 0 ? 'the bank must lend you this' : 'left, if nothing goes wrong')))];
+app.sums = function () {
+  const S = app.S, f = S && S.plot && DC.forecast(S); if (!f) return; app.play(0);
+  const open = S.phase === 'prep' ? DC.undecided(S).length : 0, d = app.dialog([h('h3', 'Money at the end'),
+    h('p', { style: { 'margin-top': '8px' } }, 'The money you have now, minus everything you still have to pay until the data centre is ready.'),
+    h('dl.facts', { style: { margin: '14px 0' } }, app.owed(S, f)),
+    open > 0 && h('p.soft', `${open === 1 ? 'One design decision is' : open + ' design decisions are'} still open. Until you choose, the plain option is counted, so this number will change.`),
+    h('p.soft', { style: { 'margin-top': '8px' } }, `For the score, money left counts up to a tenth of the budget, ${DC.money(S.budget / 10)}. Keep some for surprises: this forecast expects nothing to go wrong.`),
+    h('div.row', { style: { 'margin-top': '18px' } }, h('button.btn.main', { onclick: () => d.close() }, 'OK'))], { label: 'Money at the end' });
 };
 
 // --------------------------------------------------------------- pop-ups

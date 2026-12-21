@@ -13,7 +13,7 @@ function improve(S, rounds = 2) {
   }
 }
 // skill: 'careless' | 'basic' | 'expert'
-function play(clientId, regionId, plotIndex, seed, skill) {
+function play(clientId, regionId, plotIndex, seed, skill, watch) {        // watch(S) is called once every turn of the loop
   const S = DC.newGame(clientId, seed), region = DC.regionById[regionId], careless = skill === 'careless', expert = skill === 'expert';
   DC.act.country(S, region.country);
   const plots = DC.makePlots(region, S.seed), plot = plots[Math.min(plotIndex, plots.length - 1)]; DC.act.buy(S, regionId, plot);
@@ -29,6 +29,7 @@ function play(clientId, regionId, plotIndex, seed, skill) {
   const go = (u, how) => must(DC.act.route(S, u, how, DC.findRoute(site, u, [], how)));
   const rush = expert && !onsite && DC.prices(S).grid.weeks > 48;
   for (let guard = 0; guard < 400 && S.phase !== 'report'; guard++) {
+    if (watch) watch(S);
     if (S.ask) {
       if (S.ask.type === 'quiz') { const q = DC.quizById[S.ask.id], right = DC.roll(S) < (careless ? .35 : expert ? .9 : .65); DC.act.quiz(S, right ? q.a : (q.a + 1) % 4); }
       else if (S.ask.type === 'event') { const o = DC.eventById[S.ask.id].opts(S); DC.act.answer(S, careless ? o.length - 1 : 0); }
