@@ -184,7 +184,7 @@ claude-share,claude-comment,claude-people{--claude-color:var(--ink);--claude-bac
 .list>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px var(--pad);margin:0 calc(var(--pad)*-1);border-bottom:1px solid var(--line);align-items:center;min-height:48px;width:calc(100% + var(--pad)*2)}
 .list>button:hover{background:var(--ground)}.list>button[aria-pressed=true]{background:var(--yel)}
 .list b{font-weight:600}.list .v{font:600 18px/1.2 var(--cond);text-align:right}
-.list small{grid-column:1/-1;font-size:14px;color:var(--soft);line-height:1.35}
+.list small{grid-column:1/-1;font-size:14px;color:var(--soft);line-height:1.35}.list small.why{color:var(--ink);font-weight:500}
 .list .ic{display:inline;vertical-align:-4px;margin-right:7px;width:19px;height:19px}
 .view{position:relative;height:clamp(170px,24vh,240px);border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--ground)}
 .view canvas{width:100%;height:100%;display:block}

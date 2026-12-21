@@ -25,3 +25,22 @@ test('the automatic layout fits, and is good', () => {
   console.log(`# ${n} layouts in ${Date.now() - t0} ms, slowest ${slow} ms, lowest ${scores[0]}, middle ${scores[scores.length >> 1]}`);
   assert.ok(bad.length < n * .06, bad.join('\n'));
 });
+test('a failed check names the buildings to move, and says why', () => {
+  const tags = new Set(), rng = DC.rng('messy');
+  for (const S of cases.filter((_, k) => k % 3 === 1)) {
+    const units = DC.units(S), [W, H] = S.plot.tiles;
+    for (let n = 0; n < 4; n++) {
+      const lay = {};      // a careless player drops the buildings anywhere they fit
+      for (const u of units) for (let t = 0; t < 60 && !lay[u.id]; t++) { const p = { x: rng.int(0, W - 1), y: rng.int(0, H - 1), r: rng.chance(.5) ? 1 : 0 }; if (DC.canPlace(S, units, lay, u, p)) lay[u.id] = p; }
+      const c = DC.checkLayout(S, units, lay); if (!c.ready) continue;
+      for (const i of c.items) {
+        for (const t of [i.title, i.text, ...Object.values(i.why)]) assert.doesNotMatch(t, /undefined|NaN|\$-/, t);
+        if (i.ok) { assert.equal(i.units.length, 0, i.title); continue; }
+        tags.add(i.tag); assert.ok(i.tag && i.units.length, `${i.title}: marks no building`);
+        for (const id of i.units) { assert.ok(lay[id], `${i.title}: ${id} is not on the plot`); assert.match(i.why[id], /^[A-Z0-9].*\.$/, `${i.title}: ${id}`); }
+        if (i.tag === 'too far') for (const id of i.units) { assert.ok(['station', 'gens', 'cooling'].includes(id), id); assert.ok(parseInt(i.why[id]) >= 2 * DC.TILE, `${id} is close, but marked: ${i.why[id]}`); }
+      }
+    }
+  }
+  for (const t of ['too far', 'too close', 'no way in', 'at the fence', 'too loud', 'low ground']) assert.ok(tags.has(t), `never saw "${t}", only: ${[...tags].join(', ')}`);
+});
