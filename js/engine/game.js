@@ -74,7 +74,8 @@ DC.autoRoute = function (S, u) {
   const site = DC.makeSite(S), how = Object.keys(DC.services[u].how)[0], path = DC.findRoute(site, u, [], how), r = { how, path, ...DC.routeInfo(S, u, how, path) };
   if (routes.size > 400) routes.clear(); routes.set(key, r); return r;
 };
-// money left at the end if nothing goes wrong, and the week we expect to finish
+// money left at the end if nothing goes wrong, and the week we expect to finish. parts lists what is still to pay, in this order
+const PARTS = ['building', 'cables', 'road', 'power', 'water', 'fibre', 'grid', 'plant', 'permit', 'ground', 'team', 'gas', 'late', 'loan'];
 DC.forecast = function (S) {
   if (!S.plot) return null;
   const P = DC.prices(S), design = S.design || DC.basicDesign(S), T = S.design ? S : { ...S, design }, parts = [];   // parts: [what, $M] still to pay
@@ -89,12 +90,20 @@ DC.forecast = function (S) {
     const known = st(S, 'survey') === 'done' || ['mine', 'sea'].includes(S.plot.kind) ? S.plot.ground : 'good', fix = P.ground(DC.ground[known].fix[0]);
     if (st(S, 'ground') === 'todo') owe('ground', fix.cost); wait('ground', fix.weeks);
   }
-  const total = DC.buildCost(T).total, weeks = DC.buildWeeks(T), paid = S.build ? S.build.paid : (S.prep.orders && S.prep.orders.deposit) || 0;
+  const total = S.build ? S.build.total : DC.buildCost(T).total, weeks = DC.buildWeeks(T), paid = S.build ? S.build.paid : (S.prep.orders && S.prep.orders.deposit) || 0;   // once building, the price that was agreed
   let end;
   if (S.build) end = S.week + S.build.stages.reduce((a, s) => a + s.left, 0) + (S.phase === 'build' ? Math.max(0, powerWait(S)) : 0);
   else { const lead = st(S, 'orders') === 'done' ? 0 : st(S, 'orders') === 'run' ? S.prep.orders.left : DC.option(design, 'orders').lead, start = ready + weeks * .58; end = ready + weeks + Math.max(0, S.week + lead - start); }
-  const building = S.phase === 'prep' || S.phase === 'build' ? Math.max(0, total - paid) : 0, team = S.phase === 'prep' ? (ready - S.week) * P.team + (end - ready) * P.crew : S.phase === 'build' ? (end - S.week) * P.crew : 0;
-  cost += building + team; if (team) parts.push(['team', team]); if (building) parts.unshift(['building', building]);   // the building is the big one: first
+  const live = S.phase === 'prep' || S.phase === 'build', building = live ? Math.max(0, total - paid) : 0, team = S.phase === 'prep' ? (ready - S.week) * P.team + (end - ready) * P.crew : S.phase === 'build' ? (end - S.week) * P.crew : 0;
+  cost += building + team; if (team) parts.push(['team', team]); if (building) parts.push(['building', building]);
+  if (live) {
+    if (!S.build && S.layout) owe('cables', DC.checkLayout(T).cost || 0);                         // long cables and pipes between the buildings. Construction adds them to the price
+    const bridge = st(S, 'bridge'), grid = st(S, 'grid');                                        // fuel for the gas engines, every week until the grid comes
+    if ((bridge === 'run' || bridge === 'done') && grid !== 'done') owe('gas', Math.max(0, (grid === 'run' ? S.prep.grid.left : P.grid.weeks) - (bridge === 'run' ? S.prep.bridge.left : 0)) * P.bridge.perWeek);
+    owe('late', Math.max(0, Math.ceil(end) - Math.max(S.week, S.deadline)) * LATE_FEE);          // the client's fine for every week after the date in the contract
+    owe('loan', Math.max(0, cost - Math.max(0, S.money)) * LOAN_FEE);                            // the bank's fee on every dollar it lends
+  }
+  parts.sort((a, b) => PARTS.indexOf(a[0]) - PARTS.indexOf(b[0]));
   return { left: S.money - cost, end: Math.ceil(end), ready: Math.ceil(ready), building, total, weeks, still: cost, parts };
 };
 function powerWait(S) {                                             // weeks that the crew will stand still because the transformers are late

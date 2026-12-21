@@ -24,13 +24,17 @@ screens.world = function (main) {
   function draw() {
     if (!on) return DC.fill(body, h('h2', 'Where in the world?'), h('p', { style: { margin: '8px 0 14px' } }, `${client.name} needs ${client.mw} MW and gives you $${client.budget}M. Each country has its own prices, weather and laws.`),
       h('div.list', DC.countries.map(c => h('button', { onclick: () => pick(c.id) }, h('b', c.name), h('span.v', `$${c.wpw.toFixed(1)}M per MW`)))), h('p.small.soft', { style: { 'margin-top': '12px' } }, 'The number is the usual price for the building and its machines. Land, roads and power lines come on top.'));
-    const c = DC.countryById[on], cost = c.wpw * client.mw, part = cost / client.budget, p = range(c, 'kwh'), l = range(c, 'land'), w = range(c, 'wait');
-    const verdict = part > 1 ? ['bad', 'The building alone is more than your budget.'] : part > .86 ? ['bad', 'Very tight. Every extra wish will hurt.'] : part > .72 ? ['', 'Possible, if you choose carefully.'] : ['good', 'Comfortable. There is room for better machines.'];
+    const c = DC.countryById[on], cost = c.wpw * client.mw, p = range(c, 'kwh'), l = range(c, 'land'), w = range(c, 'wait');
+    // the whole plain project on every plot for sale, with the same forecast as the plot itself: land, roads, power, wages and the building
+    const all = c.regions.flatMap(r => DC.makePlots(r, S.seed).map(x => client.budget - rough(S, r, x).left)).sort((a, b) => a - b), cheap = all[0], mid = all[all.length >> 1], part = mid / client.budget;
+    const verdict = cheap > client.budget ? ['bad', 'Even the cheapest plot is over your budget.'] : part > 1 ? ['bad', 'Most plots are over your budget. Look for a cheap one.'] : part > .9 ? ['bad', 'Very tight. Every extra wish will hurt.'] : part > .78 ? ['', 'Possible, if you choose carefully.'] : ['good', 'Comfortable. There is room for better machines.'];
     DC.fill(body, h('button.back', { onclick: () => pick(null) }, DC.icon('back'), 'All countries'), h('h2', c.name), h('p', { style: { margin: '8px 0 16px' } }, c.blurb),
       h('div.bars', bar('Cost to build', `$${c.wpw.toFixed(1)}M per MW`, 0, c.wpw / top), bar('Electricity', `$${p[0].toFixed(3)} to ${p[1].toFixed(3)} per kWh`, p[0] / dear, p[1] / dear), bar('CO₂ from the grid', `${c.co2} g per kWh`, 0, c.co2 / dirty), bar('Planning permission', `about ${c.permit} weeks`, 0, c.permit / slow), bar('Queue for a grid connection', `${w[0]} to ${w[1]} weeks`, w[0] / 110, w[1] / 110)),
       h('dl.facts', { style: { margin: '14px 0' } }, h('div', h('dt', DC.icon('coin'), 'Land'), h('dd', `$${DC.big(l[0])} to ${DC.big(l[1])} per m²`)), h('div', h('dt', DC.icon('layers'), 'Regions to choose from'), h('dd', String(c.regions.length)))),
       c.rule && h('div.box', { style: { 'margin-bottom': '14px' } }, h('h4', 'Local law: ' + c.rule.title), h('p.small', { style: { 'margin-top': '4px' } }, c.rule.text)),
-      h('div.box.wash', h('p', `A normal building for ${client.mw} MW costs about `, h('b', `$${cost.toFixed(0)}M`), ` of your $${client.budget}M.`), h('span.flag' + (verdict[0] ? '.' + verdict[0] : ''), { style: { 'margin-top': '8px', 'white-space': 'normal' } }, verdict[1])),
+      h('div.box.wash', h('p', 'A plain project here costs about ', h('b', `$${mid.toFixed(0)}M`), ` of your $${client.budget}M, and $${cheap.toFixed(0)}M on the cheapest plot.`),
+        h('p.small.soft', { style: { 'margin-top': '4px' } }, `That is the building, about $${cost.toFixed(0)}M for ${client.mw} MW, plus land, roads, power lines, water, fibre and wages.`),
+        h('span.flag' + (verdict[0] ? '.' + verdict[0] : ''), { style: { 'margin-top': '8px', 'white-space': 'normal' } }, verdict[1])),
       h('button.btn.main.wide', { style: { 'margin-top': '16px' }, onclick: () => { DC.act.country(S, on); app.go('land'); } }, 'Open the map of ' + DC.the(c)));
   }
   function space() {

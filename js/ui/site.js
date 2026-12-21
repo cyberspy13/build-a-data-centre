@@ -100,7 +100,7 @@ screens.site = function (main, arg) {
       t(); live.push(t); return h('section.job' + (on ? '.open' : ''), { 'data-st': s }, h('button', { 'aria-expanded': String(on), onclick: () => { open = on ? null : id; draw(); } }, mark, DC.icon(j.icon), h('span.nm', names[id]), stt), on && h('div.body', j.body()));
     }), h('div.foot', h('button.btn.wide' + (c.ready ? '.main' : ''), { disabled: !c.ready, onclick: begin }, c.ready ? 'Start the construction' : `Start the construction (${c.done} of 8 ready)`))];
   }
-  function begin() { const f = DC.forecast(S); app.confirm('Start the construction?', `The building costs ${money(f.total)} and takes about ${DC.weeks(f.weeks)}. The design can no longer be changed.`, 'Dig!', () => { if (did(DC.act.breakGround(S), 'good')) { open = null; scene.refresh(); draw(); app.play(1); } }); }
+  function begin() { const f = DC.forecast(S); app.confirm('Start the construction?', `The building costs ${money(f.total + f.parts.filter(p => p[0] === 'cables').reduce((a, p) => a + p[1], 0))} and takes about ${DC.weeks(f.weeks)}. The design can no longer be changed.`, 'Dig!', () => { if (did(DC.act.breakGround(S), 'good')) { open = null; scene.refresh(); draw(); app.play(1); } }); }
   function building() {
     const B = S.build, bar = h('i'), pc = h('b.big'), a = advice(S), set = () => { const p = DC.buildProgress(S) * 100; bar.style.width = p + '%'; pc.textContent = Math.round(p) + '%'; }; live.push(set); set();
     const late = st(S, 'orders') === 'run' && B.stages.find(x => x.id === 'power').left > 0;

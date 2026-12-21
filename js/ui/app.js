@@ -65,10 +65,10 @@ app.hud = function () {
   bar.replaceChildren(h('button.sq', { 'aria-label': 'Menu', onclick: app.menu }, DC.icon('menu')), h('dl.hud', list));
 };
 // "At the end" is the money now minus everything still to pay. These are the sums, for the pop-up and the Project tab
-const OWED = { building: ['hall', 'The building'], road: ['road', 'Road'], power: ['power', 'Power line and substation'], water: ['water', 'Water pipe'], fibre: ['fibre', 'Fibre'], grid: ['clock', 'Grid connection'], plant: ['power', 'Own power plant'], permit: ['permit', 'Planning permission'], ground: ['ground', 'Ground work'], team: ['people', 'Wages'] };
+const OWED = { building: ['hall', 'The building'], cables: ['work', 'Long cables and pipes'], road: ['road', 'Road'], power: ['power', 'Power line and substation'], water: ['water', 'Water pipe'], fibre: ['fibre', 'Fibre'], grid: ['clock', 'Grid connection'], plant: ['power', 'Own power plant'], permit: ['permit', 'Planning permission'], ground: ['ground', 'Ground work'], team: ['people', 'Wages'], gas: ['power', 'Gas for the engines until the grid comes'], late: ['bang', 'Fines for finishing late'], loan: ['coin', 'Fee for the bank loan'] };
 app.owed = (S, f) => [
   h('div', h('dt', DC.icon('coin'), 'Money now'), h('dd', DC.money(S.money))),
-  f.parts.map(([id, v]) => h('div', h('dt', DC.icon(OWED[id][0]), OWED[id][1]), h('dd', DC.money(-v), id === 'team' && h('small', 'until week ' + f.end)))),
+  f.parts.map(([id, v]) => h('div', h('dt', DC.icon(OWED[id][0]), OWED[id][1]), h('dd', DC.money(-v), id === 'team' ? h('small', 'until week ' + f.end) : id === 'late' && h('small', 'the contract says week ' + S.deadline)))),
   h('div.sum', h('dt', 'At the end'), h('dd', DC.money(f.left), h('small', f.left < 0 ? 'the bank must lend you this' : 'left, if nothing goes wrong')))];
 app.sums = function () {
   const S = app.S, f = S && S.plot && DC.forecast(S); if (!f) return; app.play(0);
