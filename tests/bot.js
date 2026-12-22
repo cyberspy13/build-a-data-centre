@@ -12,14 +12,15 @@ function improve(S, rounds = 2) {
     S.design[c.id] = best;
   }
 }
-// skill: 'careless' | 'basic' | 'expert'
-function play(clientId, regionId, plotIndex, seed, skill, watch) {        // watch(S) is called once every turn of the loop
+// skill: 'careless' | 'basic' | 'expert'. opts.design: choices that replace the robot's own; opts.perfect: every question of the inspector right
+function play(clientId, regionId, plotIndex, seed, skill, watch, opts = {}) {        // watch(S) is called once every turn of the loop
   const S = DC.newGame(clientId, seed), region = DC.regionById[regionId], careless = skill === 'careless', expert = skill === 'expert';
   DC.act.country(S, region.country);
   const plots = DC.makePlots(region, S.seed), plot = plots[Math.min(plotIndex, plots.length - 1)]; DC.act.buy(S, regionId, plot);
   const must = e => { if (e) throw new Error(`${clientId} ${plot.id} ${skill}: ${e}`); };
   if (careless) { const r = DC.rng(seed + 'x'); for (const c of DC.choices) { const ok = c.options.filter(o => !DC.blocked(S, c.id, o)); if (ok.length) S.design[c.id] = r.pick(ok).id; } }
   if (expert) improve(S);
+  if (opts.design) Object.assign(S.design, opts.design);
   S.layout = expert ? DC.autoLayout(S) : DC.autoLayout(S, 1, 72); if (!S.layout) { S.design.structure = 'concrete'; S.layout = DC.autoLayout(S, 4); } if (!S.layout) { S.design.structure = 'tower'; S.layout = DC.autoLayout(S, 4); }
   if (!S.layout) return { S, unfit: true };
   for (const c of DC.undecided(S)) must(DC.act.choose(S, c.id, S.design[c.id]));          // a player must make every decision before signing
@@ -31,7 +32,7 @@ function play(clientId, regionId, plotIndex, seed, skill, watch) {        // wat
   for (let guard = 0; guard < 400 && S.phase !== 'report'; guard++) {
     if (watch) watch(S);
     if (S.ask) {
-      if (S.ask.type === 'quiz') { const q = DC.quizById[S.ask.id], right = DC.roll(S) < (careless ? .35 : expert ? .9 : .65); DC.act.quiz(S, right ? q.a : (q.a + 1) % 4); }
+      if (S.ask.type === 'quiz') { const q = DC.quizById[S.ask.id], right = opts.perfect ? (DC.roll(S), true) : DC.roll(S) < (careless ? .35 : expert ? .9 : .65); DC.act.quiz(S, right ? q.a : (q.a + 1) % 4); }
       else if (S.ask.type === 'event') { const o = DC.eventById[S.ask.id].opts(S); DC.act.answer(S, careless ? o.length - 1 : 0); }
       DC.act.close(S); continue;
     }

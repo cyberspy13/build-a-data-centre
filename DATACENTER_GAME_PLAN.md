@@ -892,7 +892,8 @@ This plan describes a game for the terminal, written in Python. The game was bui
 
 **22 December 2026**
 - This history. The screenshots in `Improvements/` went into the repository.
-- A finished game cannot be continued: the start screen offers only "New project" for it, and the menu says "Back to the report".
+- A finished game cannot be continued: the start screen offers only "New project" for it, and the menu says "Back to the report" (`eaea6fc`).
+- A 30-second vertical video for LinkedIn, made from the real screens of one 100-point game. `node tools/reel/make.mjs` makes it again. Chrome records it, and a small converter turns it into a normal MP4.
 
 ### How changes are made
 

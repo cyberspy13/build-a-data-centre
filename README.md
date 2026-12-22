@@ -75,6 +75,10 @@ The score is counted in the player's browser, so a person who knows how can send
 
 `node --test tests/*.test.js` (needs Node 22 or newer). The tests play many complete games with robots, and test the leaderboard server with a pretend database.
 
+## A short video for LinkedIn
+
+`node tools/reel/make.mjs` plays one real game (Popcorn TV in Rift Valley, Kenya, 100 points), takes pictures of its screens in Google Chrome and records a 30-second vertical video from them: `Reel/build-a-data-centre-reel.mp4`, with `Reel/thumbnail.png`. It needs Node 22 and Chrome, and takes about two minutes. The captions are in `tools/reel/scenes.js`. Run it again after the screens of the game change.
+
 ## Honest limits
 
 Published numbers, simplified rules and estimates are marked in the game under "Where the numbers come from". Many regional values and most effects of design choices are estimates. It is a game, not a planning tool.
