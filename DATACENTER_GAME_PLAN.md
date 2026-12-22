@@ -892,6 +892,7 @@ This plan describes a game for the terminal, written in Python. The game was bui
 
 **22 December 2026**
 - This history. The screenshots in `Improvements/` went into the repository.
+- A finished game cannot be continued: the start screen offers only "New project" for it, and the menu says "Back to the report".
 
 ### How changes are made
 

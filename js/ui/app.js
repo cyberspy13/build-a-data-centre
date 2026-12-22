@@ -95,10 +95,10 @@ app.toast = function (text, kind) {
 app.news = function () { const S = app.S, out = []; for (const l of S.log) { if (l === seen) break; out.push(l); } seen = S.log[0]; for (const l of out.reverse().slice(-3)) if (l.kind) { app.toast(l.text, l.kind); DC.sound(l.kind === 'bad' ? 'bad' : 'good'); } };
 app.confirm = function (title, text, yes, run) { const d = app.dialog([h('h3', title), h('p', { style: { 'margin-top': '8px' } }, text), h('div.row', { style: { 'margin-top': '18px' } }, h('button.btn.main', { onclick: () => { d.close(); run(); } }, yes), h('button.btn', { onclick: () => d.close() }, 'Cancel'))]); };
 app.menu = function () {
-  app.play(0); const go = (icon, text, run) => h('button.btn.wide', { style: { 'justify-content': 'flex-start' }, onclick: () => { d.close(); run(); } }, DC.icon(icon), text);
+  app.play(0); const done = app.S && app.S.phase === 'report', go = (icon, text, run) => h('button.btn.wide', { style: { 'justify-content': 'flex-start' }, onclick: () => { d.close(); run(); } }, DC.icon(icon), text);
   const d = app.dialog([h('h2', 'Menu'), h('div.stack', { style: { 'margin-top': '14px', '--gap': '9px' } },
-    go('play', 'Back to the game', () => {}), go('book', 'How to play', app.help), go('layers', 'Where the numbers come from', () => app.go('sources')), go('cup', 'Leaderboard', () => app.go('leaders')), go(app.sound ? 'sound' : 'mute', app.sound ? 'Sound is on' : 'Sound is off', () => { app.sound = !app.sound; DC.sound('good'); app.save(); app.toast(app.sound ? 'Sound is on.' : 'Sound is off.'); }),
-    go('home', 'Start screen (your project is saved)', () => app.go('start')), h('div.row', DC.hosted()))]);
+    go('play', done ? 'Back to the report' : 'Back to the game', () => {}), go('book', 'How to play', app.help), go('layers', 'Where the numbers come from', () => app.go('sources')), go('cup', 'Leaderboard', () => app.go('leaders')), go(app.sound ? 'sound' : 'mute', app.sound ? 'Sound is on' : 'Sound is off', () => { app.sound = !app.sound; DC.sound('good'); app.save(); app.toast(app.sound ? 'Sound is on.' : 'Sound is off.'); }),
+    go('home', done ? 'Start screen' : 'Start screen (your project is saved)', () => app.go('start')), h('div.row', DC.hosted()))]);
 };
 app.help = function () {
   const li = (icon, t, text) => h('div.check', DC.icon(icon), h('div', h('b', t), h('div', text)));

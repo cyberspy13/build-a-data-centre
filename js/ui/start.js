@@ -13,12 +13,13 @@ function demo() {
 const progress = (S, w) => { S.build.now = null; for (const s of S.build.stages) { const k = Math.min(s.total, w); s.left = s.total - k; w -= k; if (s.left && !S.build.now) S.build.now = s.id; } };
 
 screens.start = function (main) {
-  const old = app.S ? app.pack() : app.saved(), S0 = old && old.S, where = S0 && (S0.plot ? `${S0.plot.name}, week ${S0.end || S0.week}` : DC.clientById[S0.client].name), box = h('div.stage', { 'aria-hidden': 'true' });
+  // a finished project cannot be continued: the start screen then offers only a new one
+  const old = app.S ? app.pack() : app.saved(), S0 = old && old.S, open = S0 && S0.phase !== 'report', where = S0 && (S0.plot ? `${S0.plot.name}, week ${S0.end || S0.week}` : DC.clientById[S0.client].name), box = h('div.stage', { 'aria-hidden': 'true' });
   main.append(h('div.hero', h('div.sign',
     h('h1', 'Build a data centre'),
     h('p', 'A client gives you about $150 million. Pick a country, buy land, bring in the road, the power and the fibre, and build a data centre that keeps running when the lights go out.'),
-    h('div.row', S0 && h('button.btn.dark', { onclick: () => { if (!app.S) app.unpack(old); app.resume(); } }, DC.icon('play'), h('span', 'Continue', h('span.sub', { style: { color: 'inherit' } }, where))),
-      h('button.btn.main', { onclick: () => S0 && S0.phase !== 'report' ? app.confirm('Start a new project?', `Your project “${where}” will be replaced.`, 'Start new', () => app.go('clients')) : app.go('clients') }, 'New project')),
+    h('div.row', open && h('button.btn.dark', { onclick: () => { if (!app.S) app.unpack(old); app.resume(); } }, DC.icon('play'), h('span', 'Continue', h('span.sub', { style: { color: 'inherit' } }, where))),
+      h('button.btn.main', { onclick: () => open ? app.confirm('Start a new project?', `Your project “${where}” will be replaced.`, 'Start new', () => app.go('clients')) : app.go('clients') }, 'New project')),
     h('div.row', { style: { gap: '4px 22px' } }, h('button.link', { onclick: app.help }, 'How to play'), h('button.link', { onclick: () => app.go('sources') }, 'Where the numbers come from'), h('button.link', { onclick: () => app.go('leaders', 'start') }, 'Leaderboard'), DC.hosted()),
     DC.say('I am Rivet, your site manager. I know how to dig. You decide where, and why.', 'happy')), box));
   const stage = new DC.Stage(box, { quiet: true }), S = demo(), all = S.build.stages.reduce((a, s) => a + s.total, 0); let w = stage.scene.calm ? all * .5 : all * .18; progress(S, w); stage.pace = 1; stage.show(S);
