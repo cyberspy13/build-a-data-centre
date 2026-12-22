@@ -846,3 +846,53 @@ Supports **non-interactive mode**: feed `build.yaml`, get a score — essential 
 6. `Implement reliability Monte-Carlo (9.3) and scoring (Section 10).`
 7. `Implement the interactive wizard UI (Section 11) using rich/questionary.`
 8. `Run balance tests and tune data; write README.`
+
+---
+
+## 18. History: what has been built
+
+This plan describes a game for the terminal, written in Python. The game was built as a **browser game** instead, because a terminal cannot show maps and pictures, and Python is not installed on this computer. Open `index.html` to play: nothing needs to be installed. `README.md` says where everything is, how to change the game and how to put it on the internet. The game keeps the idea of this plan: real engineering choices in every discipline, events on site, a big test at the end, and a report that shows where the points come from.
+
+### The game on 22 December 2026
+
+| Part | What it has |
+|---|---|
+| Clients | 5 clients with budgets from $120M to $190M, $150M on average: Popcorn TV, Nine Clouds, Moss Cloud, Old Oak Bank and Curious Machines |
+| Countries | 17 countries with 108 regions, each with its own land prices, climate and dangers |
+| Land | Business park, powered land, open field, old industry, underground and under the sea |
+| Before building | Roads, the power line and the grid, water and fibre must reach the plot |
+| Design | 20 decisions with 67 options, in six tabs: Building, Power, Cooling, Safety, Energy and people, Delivery. The design room starts empty, and nothing is built until every decision is made |
+| Layout | The player places the buildings on the plot. Each building says what to move when it is too far, too close or at the fence |
+| Construction | 30 events on site and 41 questions from the inspector |
+| The big test | The plug is pulled, and a live log shows what fails: generators, UPS, switchboard, transfer switch, chillers, smoke, leaks or heat |
+| Report | Points in every category, and a grade from S to F |
+| Leaderboard | One shared list on the website (Cloudflare Workers with a D1 database). Without the server, the list stays on the device. Every name has its own line |
+| Numbers | Every number is marked Published, Simplified or Estimate (see `js/data/sources.js`) |
+| Tests | 59 tests in 12 files. Robots play whole games |
+
+### Timeline
+
+**18 December 2026**
+- Read and analysed this plan.
+- Built the game in the browser: a budget of about $150M, a country map, land to buy with different prices in each region (also under the sea and underground), roads and power before construction, and simple black and white drawings in the style of `Graphic Example/`.
+
+**20 December 2026**
+- First try of the game: "Looks good".
+- The design room starts empty. The player chooses every option, and the game does not build anything until all the choices are made.
+- A leaderboard with the best score of every player. It runs on Cloudflare Workers with a D1 database, because GitHub Pages alone cannot run a server.
+- The project went into a private GitHub repository, `build-a-data-centre` (commit `2b1832d`).
+
+**21 December 2026**
+- Ukraine became the 17th country, with seven regions and Novodnistrovsk on the Dniester. Air attacks are a fifth danger, land near the front line is not for sale, and there are three war-time events (`ffc4963`).
+- "At the end" in the top bar: tap it to see the sums. It now counts every cost, and the country card shows the whole project (`17c1c00`, `1052a81`).
+- Layout: instead of "! look", each building says what is wrong and what to move. "Long cables and pipes" marks only the buildings that are far away (`8dc7b1e`).
+- Leaderboard: the grade comes from the rounded points, so the server no longer refuses a score with "The grade does not match the score" (`8130d90`).
+- The big test: not only the generators fail. The UPS, switchboard, transfer switch, chillers, smoke and leaks can fail too, as in real outages (`43d1e63`).
+- Leaderboard: every name has its own line. Before, a second name from the same browser replaced the first one (`97ba002`).
+
+**22 December 2026**
+- This history. The screenshots in `Improvements/` went into the repository.
+
+### How changes are made
+
+Screenshots of a problem go in `Improvements/<topic>/`. Each fix gets a test, goes on its own branch, is merged into `main` and pushed to GitHub. Run the tests with `node --test tests/*.test.js`.
